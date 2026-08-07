@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🪛 Canivete Suíço — Ferramentas úteis do Manno</title>
+<meta name="description" content="Canivete suíço pessoal: clima, câmbio, cripto, QR code, IP, CEP, piadas, dicionários, lorem ipsum e mais — 100% APIs públicas gratuitas, sem backend.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪛</text></svg>">
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <span class="hero-badge">✦ feito para o Manno · 100% APIs públicas grátis</span>
+    <h1>Canivete <span class="grad">Suíço</span></h1>
+    <p class="hero-sub">Ferramentas úteis do dia a dia, tudo numa página só. Sem cadastro, sem backend, sem chave — <strong>um clique e pronto</strong>.</p>
+    <div class="hero-sources">
+      <span>Fontes:</span>
+      <a href="https://github.com/public-apis/public-apis" target="_blank" rel="noopener">public-apis</a>
+      <span class="dot">·</span>
+      <a href="https://github.com/vinta/awesome-python" target="_blank" rel="noopener">awesome-python</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div id="autotest-report" hidden></div>
+
+  <!-- ============ CLIMA ============ -->
+  <section class="card" id="card-clima" data-tool="clima">
+    <div class="card-head">
+      <span class="ico">🌦️</span>
+      <div class="card-title">
+        <h2>Clima agora</h2>
+        <p>Tempo atual em qualquer cidade do mundo</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <input id="clima-cidade" type="text" value="Lisboa" placeholder="Cidade…" autocomplete="off">
+        <button class="btn" id="clima-btn">Ver clima</button>
+      </div>
+      <div class="out" id="clima-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">Open-Meteo</span><button class="copy" data-copy="clima-out">copiar</button></div>
+  </section>
+
+  <!-- ============ CÂMBIO ============ -->
+  <section class="card" id="card-cambio" data-tool="cambio">
+    <div class="card-head">
+      <span class="ico">💱</span>
+      <div class="card-title">
+        <h2>Câmbio de moedas</h2>
+        <p>Dólar, euro, libra… e quanto vale em reais</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <button class="btn" id="cambio-btn">Atualizar cotações</button>
+        <span class="hint">base: USD</span>
+      </div>
+      <div class="out" id="cambio-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">ExchangeRate-API (open.er-api.com) · fallback Frankfurter</span><button class="copy" data-copy="cambio-out">copiar</button></div>
+  </section>
+
+  <!-- ============ CRIPTO ============ -->
+  <section class="card" id="card-cripto" data-tool="cripto">
+    <div class="card-head">
+      <span class="ico">₿</span>
+      <div class="card-title">
+        <h2>Cripto ao vivo</h2>
+        <p>Bitcoin e Ethereum em R$ / US$ com variação 24h</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <button class="btn" id="cripto-btn">Ver preços</button>
+      </div>
+      <div class="out" id="cripto-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">CoinGecko</span><button class="copy" data-copy="cripto-out">copiar</button></div>
+  </section>
+
+  <!-- ============ QR CODE ============ -->
+  <section class="card" id="card-qr" data-tool="qr">
+    <div class="card-head">
+      <span class="ico">🔳</span>
+      <div class="card-title">
+        <h2>QR Code</h2>
+        <p>Transforme texto ou link em QR Code na hora</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <input id="qr-texto" type="text" value="https://github.com/public-apis/public-apis" placeholder="Texto ou URL…" autocomplete="off">
+        <button class="btn" id="qr-btn">Gerar</button>
+      </div>
+      <div class="out center" id="qr-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">goqr.me (api.qrserver.com)</span><button class="copy" data-copy="qr-out">copiar</button></div>
+  </section>
+
+  <!-- ============ MEU IP ============ -->
+  <section class="card" id="card-ip" data-tool="ip">
+    <div class="card-head">
+      <span class="ico">📍</span>
+      <div class="card-title">
+        <h2>Meu IP</h2>
+        <p>Seu IP público, localização, ISP e bandeira</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <button class="btn" id="ip-btn">Descobrir meu IP</button>
+      </div>
+      <div class="out" id="ip-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">ipwho.is · fallback ipinfo.io</span><button class="copy" data-copy="ip-out">copiar</button></div>
+  </section>
+
+  <!-- ============ CEP ============ -->
+  <section class="card" id="card-cep" data-tool="cep">
+    <div class="card-head">
+      <span class="ico">📮</span>
+      <div class="card-title">
+        <h2>Busca CEP</h2>
+        <p>CEP brasileiro → endereço completo</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <input id="cep-input" type="text" value="01001000" placeholder="00000000" maxlength="9" inputmode="numeric" autocomplete="off">
+        <button class="btn" id="cep-btn">Buscar</button>
+      </div>
+      <div class="out" id="cep-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">ViaCEP</span><button class="copy" data-copy="cep-out">copiar</button></div>
+  </section>
+
+  <!-- ============ PIADA ============ -->
+  <section class="card" id="card-piada" data-tool="piada">
+    <div class="card-head">
+      <span class="ico">😂</span>
+      <div class="card-title">
+        <h2>Piada em português</h2>
+        <p>Piadas aleatórias (JokeAPI, idioma pt)</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <button class="btn" id="piada-btn">Conta outra</button>
+      </div>
+      <div class="out" id="piada-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">JokeAPI (v2.jokeapi.dev)</span><button class="copy" data-copy="piada-out">copiar</button></div>
+  </section>
+
+  <!-- ============ CHUCK NORRIS ============ -->
+  <section class="card" id="card-chuck" data-tool="chuck">
+    <div class="card-head">
+      <span class="ico">🥋</span>
+      <div class="card-title">
+        <h2>Chuck Norris</h2>
+        <p>Fatos 100% verídicos sobre Chuck Norris</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <button class="btn" id="chuck-btn">Fato do Chuck</button>
+      </div>
+      <div class="out" id="chuck-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">api.chucknorris.io</span><button class="copy" data-copy="chuck-out">copiar</button></div>
+  </section>
+
+  <!-- ============ CITAÇÃO ============ -->
+  <section class="card" id="card-citacao" data-tool="citacao">
+    <div class="card-head">
+      <span class="ico">💬</span>
+      <div class="card-title">
+        <h2>Citação do dia</h2>
+        <p>Frases inspiradoras de grandes nomes</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <button class="btn" id="citacao-btn">Nova citação</button>
+      </div>
+      <div class="out" id="citacao-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">DummyJSON</span><button class="copy" data-copy="citacao-out">copiar</button></div>
+  </section>
+
+  <!-- ============ DICIONÁRIO EN ============ -->
+  <section class="card" id="card-dicen" data-tool="dicen">
+    <div class="card-head">
+      <span class="ico">📖</span>
+      <div class="card-title">
+        <h2>Dicionário Inglês</h2>
+        <p>Definições, fonética e exemplos (EN)</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <input id="dicen-input" type="text" value="serendipity" placeholder="palavra em inglês…" autocomplete="off">
+        <button class="btn" id="dicen-btn">Definir</button>
+      </div>
+      <div class="out" id="dicen-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">Free Dictionary API (dictionaryapi.dev)</span><button class="copy" data-copy="dicen-out">copiar</button></div>
+  </section>
+
+  <!-- ============ DICIONÁRIO PT ============ -->
+  <section class="card" id="card-dicpt" data-tool="dicpt">
+    <div class="card-head">
+      <span class="ico">📚</span>
+      <div class="card-title">
+        <h2>Dicionário Português</h2>
+        <p>Definições em português (Dicionário Aberto)</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <input id="dicpt-input" type="text" value="saudade" placeholder="palavra em português…" autocomplete="off">
+        <button class="btn" id="dicpt-btn">Definir</button>
+      </div>
+      <div class="out" id="dicpt-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">Dicionário Aberto (api.dicionario-aberto.net)</span><button class="copy" data-copy="dicpt-out">copiar</button></div>
+  </section>
+
+  <!-- ============ LOREM IPSUM ============ -->
+  <section class="card" id="card-lorem" data-tool="lorem">
+    <div class="card-head">
+      <span class="ico">✍️</span>
+      <div class="card-title">
+        <h2>Lorem ipsum</h2>
+        <p>Texto de enchimento com sabor de bacon 🥓</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <select id="lorem-qtd" class="sel">
+          <option value="1">1 parágrafo</option>
+          <option value="2" selected>2 parágrafos</option>
+          <option value="3">3 parágrafos</option>
+          <option value="5">5 parágrafos</option>
+        </select>
+        <button class="btn" id="lorem-btn">Gerar</button>
+      </div>
+      <div class="out" id="lorem-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">Bacon Ipsum (baconipsum.com)</span><button class="copy" data-copy="lorem-out">copiar</button></div>
+  </section>
+
+  <!-- ============ CACHORRO ============ -->
+  <section class="card" id="card-dog" data-tool="dog">
+    <div class="card-head">
+      <span class="ico">🐶</span>
+      <div class="card-title">
+        <h2>Cachorro aleatório</h2>
+        <p>Uma foto fofa para melhorar o dia</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <button class="btn" id="dog-btn">Outro cachorro</button>
+      </div>
+      <div class="out center" id="dog-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">Dog CEO (dog.ceo)</span><button class="copy" data-copy="dog-out">copiar</button></div>
+  </section>
+
+  <!-- ============ ENCURTADOR ============ -->
+  <section class="card" id="card-short" data-tool="short">
+    <div class="card-head">
+      <span class="ico">🔗</span>
+      <div class="card-title">
+        <h2>Encurtador de URL</h2>
+        <p>Links longos viram links curtos (is.gd)</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <input id="short-input" type="text" value="https://github.com/public-apis/public-apis" placeholder="https://…" autocomplete="off">
+        <button class="btn" id="short-btn">Encurtar</button>
+      </div>
+      <div class="out" id="short-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">is.gd</span><button class="copy" data-copy="short-out">copiar</button></div>
+  </section>
+
+  <!-- ============ UUID ============ -->
+  <section class="card" id="card-uuid" data-tool="uuid">
+    <div class="card-head">
+      <span class="ico">🎲</span>
+      <div class="card-title">
+        <h2>UUID v4</h2>
+        <p>Identificador único universal (gera no seu navegador)</p>
+      </div>
+      <span class="badge local">local</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <button class="btn" id="uuid-btn">Gerar UUID</button>
+      </div>
+      <div class="out" id="uuid-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">crypto.randomUUID() — offline</span><button class="copy" data-copy="uuid-out">copiar</button></div>
+  </section>
+
+  <!-- ============ SENHA ============ -->
+  <section class="card" id="card-senha" data-tool="senha">
+    <div class="card-head">
+      <span class="ico">🔑</span>
+      <div class="card-title">
+        <h2>Senha forte</h2>
+        <p>Senha aleatória segura (gera no seu navegador)</p>
+      </div>
+      <span class="badge local">local</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <select id="senha-tam" class="sel">
+          <option value="12">12 caracteres</option>
+          <option value="16" selected>16 caracteres</option>
+          <option value="20">20 caracteres</option>
+          <option value="24">24 caracteres</option>
+        </select>
+        <button class="btn" id="senha-btn">Gerar senha</button>
+      </div>
+      <div class="out" id="senha-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">crypto.getRandomValues() — offline</span><button class="copy" data-copy="senha-out">copiar</button></div>
+  </section>
+
+  <!-- ============ BIBLIOTECAS PYTHON ============ -->
+  <section class="libs" id="libs">
+    <div class="libs-head">
+      <h2>🐍 Bibliotecas Python recomendadas</h2>
+      <p>Curadoria do repositório <a href="https://github.com/vinta/awesome-python" target="_blank" rel="noopener">awesome-python</a> — as queridinhas para os seus projetos.</p>
+    </div>
+    <div class="libs-grid" id="libs-grid"><!-- preenchido via JS --></div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <p>🪛 Canivete Suíço do Manno · construído com <a href="https://github.com/public-apis/public-apis" target="_blank" rel="noopener">public-apis</a> + <a href="https://github.com/vinta/awesome-python" target="_blank" rel="noopener">awesome-python</a> · sem backend, sem cookies, sem rastreadores.</p>
+  <p class="foot-small">APIs públicas gratuitas usadas: Open-Meteo · ExchangeRate-API · CoinGecko · goqr.me · ipwho.is · ViaCEP · JokeAPI · chucknorris.io · DummyJSON · Free Dictionary API · Dicionário Aberto · Bacon Ipsum · Dog CEO · is.gd</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
