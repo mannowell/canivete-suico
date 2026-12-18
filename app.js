@@ -2,16 +2,21 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha } = window.CaniveteUtils;
 
 /* ---------- helpers ---------- */
 async function fetchJSON(url, opts = {}) {
+  const { timeout, ...fetchOpts } = opts;
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), opts.timeout || 15000);
+  const t = setTimeout(() => ctrl.abort(), timeout || 15000);
   try {
-    const res = await fetch(url, { signal: ctrl.signal, ...opts });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    const res = await fetch(url, { ...fetchOpts, signal: ctrl.signal });
+    if (res.status === 429) throw new Error("Limite de pedidos da API atingido (HTTP 429) — espera um pouco e tenta de novo");
+    if (!res.ok) throw new Error("A API respondeu HTTP " + res.status);
     return await res.json();
+  } catch (err) {
+    if (err.name === "AbortError") throw new Error("Tempo esgotado a falar com a API — verifica a ligação e tenta de novo");
+    throw err;
   } finally {
     clearTimeout(t);
   }
@@ -215,7 +220,7 @@ $("ip-btn").addEventListener("click", async () => {
    6. CEP — ViaCEP
    ============================================================ */
 async function toolCEP(cep) {
-  cep = (cep || "").replace(/\D/g, "");
+  cep = normalizeCep(cep);
   if (cep.length !== 8) throw new Error("CEP deve ter 8 dígitos");
   const d = await fetchJSON("https://viacep.com.br/ws/" + cep + "/json/");
   if (d.erro) throw new Error("CEP não encontrado");
@@ -381,9 +386,7 @@ $("dog-btn").addEventListener("click", async () => {
    ============================================================ */
 async function toolShort(url) {
   url = (url || "").trim();
-  let u;
-  try { u = new URL(url); } catch { throw new Error("URL inválida — inclua https://"); }
-  if (!/^https?:$/.test(u.protocol)) throw new Error("Só aceito http/https");
+  if (!isHttpUrl(url)) throw new Error("URL inválida — inclua http:// ou https://");
   const d = await fetchJSON("https://is.gd/create.php?format=json&url=" + encodeURIComponent(url));
   if (d.shorturl) {
     return setOut("short-out",
@@ -404,31 +407,10 @@ $("short-input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("
 /* ============================================================
    15. UUID + SENHA — local (crypto API)
    ============================================================ */
-function uuidV4() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  const b = crypto.getRandomValues(new Uint8Array(16));
-  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
-  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
 $("uuid-btn").addEventListener("click", () => {
   setOut("uuid-out", `<div class="big">${esc(uuidV4())}</div>`);
 });
 
-const SENHA_CHARS = {
-  upper: "ABCDEFGHJKLMNPQRSTUVWXYZ",
-  lower: "abcdefghijkmnopqrstuvwxyz",
-  num: "23456789",
-  sym: "!@#$%^&*()-_=+[]{};:,.?",
-};
-function gerarSenha(tam) {
-  const rnd = (n) => Math.floor(crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32 * n);
-  const all = Object.values(SENHA_CHARS).join("");
-  const chars = [SENHA_CHARS.upper, SENHA_CHARS.lower, SENHA_CHARS.num, SENHA_CHARS.sym].map((s) => s[rnd(s.length)]);
-  for (let i = chars.length; i < tam; i++) chars.push(all[rnd(all.length)]);
-  for (let i = chars.length - 1; i > 0; i--) { const j = rnd(i + 1); [chars[i], chars[j]] = [chars[j], chars[i]]; }
-  return chars.join("");
-}
 $("senha-btn").addEventListener("click", () => {
   const tam = parseInt($("senha-tam").value, 10) || 16;
   setOut("senha-out", `<div class="big">${esc(gerarSenha(tam))}</div><div class="dim">${tam} caracteres · letras, números e símbolos</div>`);

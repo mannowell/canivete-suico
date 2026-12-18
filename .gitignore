@@ -1,0 +1,15 @@
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node (só para correr testes; o site não tem dependências)
+node_modules/
+
+# Segredos — este projeto não usa chaves, mas nunca commitar
+.env
+.env.*
+!.env.example
+*.key
+*.pem
