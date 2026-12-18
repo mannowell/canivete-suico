@@ -64,7 +64,8 @@ tests/          testes das funções puras (node:test)
 screenshot.png  captura da página
 manifest.webmanifest  manifesto PWA
 sw.js           service worker (cache só do app shell)
-icons/          ícones PWA gerados por código
+scripts/generate-icons.py  gera os ícones PWA em icons/ (build; PNG não commitados)
+vercel.json     build de publicação (gera ícones, site estático)
 ```
 
 ## Testes
