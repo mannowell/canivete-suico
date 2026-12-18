@@ -40,6 +40,12 @@ Abrir o `index.html` diretamente (`file://`) também funciona na maioria dos bro
 
 Autoteste no browser: abrir `index.html?autotest=1` corre todas as ferramentas e reporta quantas responderam. Nota: o autoteste faz pedidos reais às APIs (inclui encurtar um URL no is.gd).
 
+## PWA (instalar como app)
+
+O site é um PWA instalável (`manifest.webmanifest` + `sw.js`): no iPhone, abrir o endereço publicado no Safari → **Partilhar → Adicionar ao ecrã principal**; no Android/Chrome, menu → **Instalar app**. Abre em ecrã cheio com ícone próprio.
+
+O service worker guarda apenas o app shell (ficheiros próprios). Respostas das APIs de terceiros nunca são cacheadas: sem internet, a página abre e mostra um aviso, mas os utilitários online não buscam dados novos.
+
 ## Erros e limites
 
 - Todas as chamadas têm timeout de 15 s e mostram erro legível no cartão (incluindo HTTP 429 — limite de pedidos da API — com pedido para esperar e tentar de novo).
@@ -55,7 +61,10 @@ style.css       estilos
 utils.js        funções puras (escape, CEP, URL, UUID, senha) — testáveis
 app.js          lógica dos cartões e chamadas às APIs
 tests/          testes das funções puras (node:test)
-screenshot.png captura da página
+screenshot.png  captura da página
+manifest.webmanifest  manifesto PWA
+sw.js           service worker (cache só do app shell)
+icons/          ícones PWA gerados por código
 ```
 
 ## Testes

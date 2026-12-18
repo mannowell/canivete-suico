@@ -7,6 +7,13 @@
 <meta name="description" content="Canivete suíço pessoal: clima, câmbio, cripto, QR code, IP, CEP, piadas, dicionários, lorem ipsum e mais — 100% APIs públicas gratuitas, sem backend.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪛</text></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#d52b1e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Canivete">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head>
 <body>
 
@@ -367,7 +374,25 @@
   <p class="foot-small">APIs públicas gratuitas usadas: Open-Meteo · ExchangeRate-API · CoinGecko · goqr.me · ipwho.is · ViaCEP · JokeAPI · chucknorris.io · DummyJSON · Free Dictionary API · Dicionário Aberto · Bacon Ipsum · Dog CEO · is.gd</p>
 </footer>
 
+<div id="offline-banner" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:50;background:#7f1d1d;color:#fff;text-align:center;padding:.6rem 1rem;font-size:.9rem">
+  Sem ligação à internet — a página abre, mas os utilitários que usam APIs não conseguem buscar dados novos.
+</div>
+
 <script src="utils.js"></script>
 <script src="app.js"></script>
+<script>
+  // PWA: regista o service worker (só em https ou localhost).
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    });
+  }
+  // Aviso honesto quando ficar offline.
+  const banner = document.getElementById("offline-banner");
+  const syncBanner = () => { banner.hidden = navigator.onLine; };
+  window.addEventListener("online", syncBanner);
+  window.addEventListener("offline", syncBanner);
+  syncBanner();
+</script>
 </body>
 </html>
