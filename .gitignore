@@ -13,3 +13,6 @@ node_modules/
 !.env.example
 *.key
 *.pem
+
+# Ícones PWA gerados por scripts/generate-icons.py (build)
+icons/*.png

@@ -1,0 +1,31 @@
+{
+  "background_color": "#0a0f1e",
+  "description": "Ferramentas úteis do dia a dia numa página só — 100% APIs públicas gratuitas, sem backend.",
+  "display": "standalone",
+  "icons": [
+    {
+      "purpose": "any",
+      "sizes": "192x192",
+      "src": "icons/icon-192.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "any",
+      "sizes": "512x512",
+      "src": "icons/icon-512.png",
+      "type": "image/png"
+    },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "icons/icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "lang": "pt-BR",
+  "name": "Canivete Suíço",
+  "scope": ".",
+  "short_name": "Canivete",
+  "start_url": ".",
+  "theme_color": "#d52b1e"
+}
