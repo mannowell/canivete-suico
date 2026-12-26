@@ -1,6 +1,6 @@
 # 🪛 Canivete Suíço
 
-Site pessoal de utilitários do dia a dia numa página só — HTML/CSS/JS puro, sem backend, sem build e sem chaves de API. Cada cartão chama uma API pública gratuita (ou corre 100% no browser) e mostra o resultado na hora, com botão de copiar.
+Site pessoal de utilitários do dia a dia numa página só — HTML/CSS/JS puro. Cada cartão chama uma fonte pública gratuita (ou corre 100% no browser) e mostra o resultado na hora, com botão de copiar.
 
 ![Captura do Canivete Suíço](screenshot.png)
 
@@ -8,13 +8,13 @@ Site pessoal de utilitários do dia a dia numa página só — HTML/CSS/JS puro,
 
 | Utilitário | Fonte | Notas |
 |---|---|---|
-| Clima agora + 3 dias | [Open-Meteo](https://open-meteo.com/) (geocoding + forecast) | Sem chave; atalhos Castelo Branco/Cáceres/Lisboa; tier gratuito só uso não comercial |
-| Câmbio EUR/BRL/USD | [Frankfurter v2](https://frankfurter.dev/), fallback [ExchangeRate-API](https://www.exchangerate-api.com/) | Valor editável; taxa de referência com data |
+| Clima agora + 3 dias | [Open-Meteo (reserva: MET Norway)](https://open-meteo.com/) (geocoding + forecast) | Gratuito; atalhos Castelo Branco/Cáceres/Lisboa; tier gratuito só uso não comercial |
+| Câmbio EUR/BRL/USD | [Frankfurter v2](https://frankfurter.dev/), reserva [ExchangeRate-API](https://www.exchangerate-api.com/) | Valor editável; taxa de referência com data |
 | Localidades em Portugal | [hexplace](https://hexplace.org/developers/) | Renda, venda, clima, serviços; CC BY 4.0 com crédito; cache 1h |
 | Combustível PT/ES | [OpenVan.camp](https://openvan.camp/docs) | Preços médios €/L; CC BY 4.0 com crédito; cache 10min |
 | Cripto ao vivo | [CoinGecko](https://www.coingecko.com/) | BTC/ETH em BRL/USD + variação 24h |
 | QR Code | [goqr.me](https://goqr.me/api/) (`api.qrserver.com`) | O texto é enviado à API para gerar a imagem |
-| Meu IP | [ipwho.is](https://ipwho.is/), fallback [ipinfo.io](https://ipinfo.io/) | Mostra IP público, localização e ISP |
+| Meu IP | [ipwho.is](https://ipwho.is/), reserva [ipinfo.io](https://ipinfo.io/) | Mostra IP público, localização e ISP |
 | Busca CEP | [ViaCEP](https://viacep.com.br/) | CEP brasileiro → endereço |
 | Piada em português | [JokeAPI](https://jokeapi.dev/) (`lang=pt`) | Com filtros de conteúdo |
 | Chuck Norris | [api.chucknorris.io](https://api.chucknorris.io/) | Piadas clássicas (humor) |
@@ -51,8 +51,8 @@ O service worker guarda apenas o app shell (ficheiros próprios). Respostas das 
 ## Erros e limites
 
 - Todas as chamadas têm timeout de 15 s e mostram erro legível no cartão (incluindo HTTP 429 — limite de pedidos da API — com pedido para esperar e tentar de novo).
-- As APIs são gratuitas e de terceiros: podem ter rate limits, mudar ou cair sem aviso. Câmbio e IP têm API de fallback; as restantes mostram o erro.
-- Não há chaves de API no código — todas as fontes usadas são públicas sem chave.
+- As fontes são gratuitas e de terceiros: podem limitar pedidos, mudar ou cair sem aviso. Clima, câmbio e IP têm fonte de reserva; as restantes mostram o erro.
+- Todas as fontes usadas são públicas e gratuitas.
 - Privacidade: os utilitários online enviam o que escreves (cidade, CEP, palavra, URL, texto do QR) à API respetiva. UUID e senha são gerados localmente e nunca saem do browser. A página inclui estatísticas próprias com Umami auto-hospedado (`mannostats.duckdns.org`), sem cookies de publicidade.
 
 ## Estrutura

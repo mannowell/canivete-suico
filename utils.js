@@ -93,6 +93,64 @@ function parseOpenVan(d, country) {
   };
 }
 
-const api = { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha, SENHA_CHARS, slugifyTown, parseAmount, convertCurrency, parseFrankfurter, parseHexplace, parseOpenVan };
+const MET_SIMBOLOS = {
+  clearsky: ["Céu limpo", "☀️"], fair: ["Principalmente limpo", "🌤️"],
+  partlycloudy: ["Parcialmente nublado", "⛅"], cloudy: ["Encoberto", "☁️"],
+  fog: ["Nevoeiro", "🌫️"], lightrain: ["Chuva leve", "🌦️"], rain: ["Chuva", "🌧️"],
+  heavyrain: ["Chuva forte", "🌧️"], lightrainshowers: ["Pancadas de chuva leves", "🌦️"],
+  rainshowers: ["Pancadas de chuva", "🌦️"], heavyrainshowers: ["Pancadas de chuva fortes", "⛈️"],
+  lightsnow: ["Neve leve", "❄️"], snow: ["Neve", "❄️"], heavysnow: ["Neve forte", "❄️"],
+  lightsnowshowers: ["Pancadas de neve leves", "🌨️"], snowshowers: ["Pancadas de neve", "🌨️"],
+  heavysnowshowers: ["Pancadas de neve fortes", "🌨️"], sleet: ["Chuva com neve", "🌨️"],
+  lightsleet: ["Chuva com neve leve", "🌨️"], heavysleet: ["Chuva com neve forte", "🌨️"],
+  thunderstorm: ["Tempestade", "⛈️"], rainandthunder: ["Chuva e trovoada", "⛈️"],
+  heavyrainandthunder: ["Chuva forte e trovoada", "⛈️"], snowandthunder: ["Neve e trovoada", "⛈️"],
+};
+
+function metSymbol(code) {
+  const base = String(code || "").replace(/_(day|night|polartwilight)$/, "");
+  return MET_SIMBOLOS[base] || ["—", "🌡️"];
+}
+
+/* MET Norway (api.met.no) -> mesmo formato simples usado pelo cartão de clima. */
+function parseMetNo(d, timezone) {
+  const ts = d?.properties?.timeseries;
+  if (!Array.isArray(ts) || !ts.length) throw new Error("Clima indisponível neste momento");
+  const tz = timezone || "Europe/Lisbon";
+  const diaLocal = (iso) => {
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso)); }
+    catch { return String(iso).slice(0, 10); }
+  };
+  const primeiro = ts[0];
+  const det = primeiro.data?.instant?.details || {};
+  const simbolo = primeiro.data?.next_1_hours?.summary?.symbol_code || primeiro.data?.next_6_hours?.summary?.symbol_code || "";
+  const [desc, emoji] = metSymbol(simbolo);
+  const porDia = new Map();
+  for (const item of ts) {
+    const temp = item.data?.instant?.details?.air_temperature;
+    if (!Number.isFinite(Number(temp))) continue;
+    const dia = diaLocal(item.time);
+    const atual = porDia.get(dia) || { date: dia, min: Number(temp), max: Number(temp), symbol: item.data?.next_6_hours?.summary?.symbol_code || item.data?.next_1_hours?.summary?.symbol_code || "" };
+    atual.min = Math.min(atual.min, Number(temp));
+    atual.max = Math.max(atual.max, Number(temp));
+    if (!atual.symbol) atual.symbol = item.data?.next_6_hours?.summary?.symbol_code || "";
+    porDia.set(dia, atual);
+  }
+  return {
+    desc, emoji,
+    time: primeiro.time || "",
+    temperature: det.air_temperature ?? null,
+    apparent: null,
+    humidity: det.relative_humidity ?? null,
+    windKmh: Number.isFinite(Number(det.wind_speed)) ? Math.round(Number(det.wind_speed) * 36) / 10 : null,
+    daily: [...porDia.values()].slice(0, 3).map((x) => {
+      const [dDesc, dEmoji] = metSymbol(x.symbol);
+      return { date: x.date, desc: dDesc, emoji: dEmoji, min: Math.round(x.min * 10) / 10, max: Math.round(x.max * 10) / 10, rainChance: null };
+    }),
+    source: "MET Norway",
+  };
+}
+
+const api = { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha, SENHA_CHARS, slugifyTown, parseAmount, convertCurrency, parseFrankfurter, parseHexplace, parseOpenVan, parseMetNo, metSymbol };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.CaniveteUtils = api;

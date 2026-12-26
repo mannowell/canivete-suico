@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
-const { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha, slugifyTown, parseAmount, convertCurrency, parseFrankfurter, parseHexplace, parseOpenVan } = createRequire(import.meta.url)("../utils.js");
+const { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha, slugifyTown, parseAmount, convertCurrency, parseFrankfurter, parseHexplace, parseOpenVan, parseMetNo } = createRequire(import.meta.url)("../utils.js");
 
 test("esc escapa HTML", () => {
   assert.equal(esc('<a href="x">&\''), "&lt;a href=&quot;x&quot;&gt;&amp;&#39;");
@@ -66,4 +66,20 @@ test("parseOpenVan extrai preços PT", () => {
     prices: { gasoline: 1.8499, diesel: 1.935 }, fetched_at: "2026-12-20T19:49:46+03:00", sources: ["DGEG"] } } }, "PT");
   assert.equal(f.prices.diesel, 1.935);
   assert.throws(() => parseOpenVan({ success: false }, "PT"));
+});
+
+test("parseMetNo converte vento e agrupa dias", () => {
+  const item = (time, temp, symbol) => ({ time, data: { instant: { details: { air_temperature: temp, relative_humidity: 50, wind_speed: 2.5 } },
+    next_1_hours: { summary: { symbol_code: symbol } }, next_6_hours: { summary: { symbol_code: symbol } } } });
+  const c = parseMetNo({ properties: { timeseries: [
+    item("2026-12-26T12:00:00Z", 13, "partlycloudy_day"),
+    item("2026-12-26T18:00:00Z", 9, "clearsky_night"),
+    item("2026-12-27T12:00:00Z", 15, "lightrain"),
+  ] } }, "Europe/Lisbon");
+  assert.equal(c.desc, "Parcialmente nublado");
+  assert.equal(c.windKmh, 9);
+  assert.equal(c.daily.length, 2);
+  assert.equal(c.daily[0].min, 9);
+  assert.equal(c.daily[0].max, 13);
+  assert.throws(() => parseMetNo({}));
 });

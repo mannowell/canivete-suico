@@ -2,7 +2,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha, slugifyTown, parseAmount, convertCurrency, parseFrankfurter, parseHexplace, parseOpenVan } = window.CaniveteUtils;
+const { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha, slugifyTown, parseAmount, convertCurrency, parseFrankfurter, parseHexplace, parseOpenVan, parseMetNo } = window.CaniveteUtils;
 
 /* ---------- helpers ---------- */
 async function fetchJSON(url, opts = {}) {
@@ -11,11 +11,11 @@ async function fetchJSON(url, opts = {}) {
   const t = setTimeout(() => ctrl.abort(), timeout || 15000);
   try {
     const res = await fetch(url, { ...fetchOpts, signal: ctrl.signal });
-    if (res.status === 429) throw new Error("Limite de pedidos da API atingido (HTTP 429) — espera um pouco e tenta de novo");
-    if (!res.ok) throw new Error("A API respondeu HTTP " + res.status);
+    if (res.status === 429) throw new Error("Muitos pedidos neste momento — espera um pouco e tenta de novo");
+    if (!res.ok) throw new Error("A fonte respondeu com erro (" + res.status + ") — tenta de novo daqui a pouco");
     return await res.json();
   } catch (err) {
-    if (err.name === "AbortError") throw new Error("Tempo esgotado a falar com a API — verifica a ligação e tenta de novo");
+    if (err.name === "AbortError") throw new Error("Demorou demais — verifica a ligação e tenta de novo");
     throw err;
   } finally {
     clearTimeout(t);
@@ -88,45 +88,82 @@ const WMO = {
 };
 
 const CIDADES_RAPIDAS = {
-  "castelo branco": { latitude: 39.82364, longitude: -7.49101, name: "Castelo Branco", country: "Portugal" },
-  "caceres": { latitude: 39.47649, longitude: -6.37224, name: "Cáceres", country: "Espanha" },
-  "lisboa": { latitude: 38.72509, longitude: -9.1498, name: "Lisboa", country: "Portugal" },
+  "castelo branco": { latitude: 39.82364, longitude: -7.49101, name: "Castelo Branco", country: "Portugal", timezone: "Europe/Lisbon" },
+  "caceres": { latitude: 39.47649, longitude: -6.37224, name: "Cáceres", country: "Espanha", timezone: "Europe/Madrid" },
+  "lisboa": { latitude: 38.72509, longitude: -9.1498, name: "Lisboa", country: "Portugal", timezone: "Europe/Lisbon" },
 };
 
+function climaOpenMeteo(w) {
+  const c = w.current;
+  const [desc, emoji] = WMO[c.weather_code] || ["—", "🌡️"];
+  return {
+    desc, emoji, time: c.time || "", temperature: c.temperature_2m,
+    apparent: c.apparent_temperature, humidity: c.relative_humidity_2m,
+    windKmh: c.wind_speed_10m, source: "Open-Meteo",
+    daily: (w.daily?.time || []).map((dia, i) => {
+      const [dDesc, dEmoji] = WMO[w.daily.weather_code[i]] || ["—", "🌡️"];
+      return { date: dia, desc: dDesc, emoji: dEmoji, min: w.daily.temperature_2m_min[i],
+        max: w.daily.temperature_2m_max[i], rainChance: w.daily.precipitation_probability_max?.[i] ?? null };
+    }),
+  };
+}
+
 async function toolClima(cidade) {
-  cidade = (cidade || "Castelo Branco").trim();
-  // Atalhos conhecidos dispensam geocoding (menos pedidos, sem rate limit dessa API).
+  cidade = (cidade || "Castelo Branco").trim() || "Castelo Branco";
+  const cacheKey = "clima:" + slugifyTown(cidade);
+  let guardado = cacheGet(cacheKey);
+  if (guardado?.clima && guardado?.local) {
+    return renderClima(guardado.clima, guardado.local);
+  }
+  // Atalhos conhecidos dispensam procura da cidade (menos pedidos).
   let lugar = CIDADES_RAPIDAS[slugifyTown(cidade).replace(/-/g, " ")];
   if (!lugar) {
     const geo = await fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cidade) + "&count=1&language=pt&format=json");
     if (!geo.results || !geo.results.length) throw new Error("Cidade não encontrada: " + cidade);
     lugar = geo.results[0];
   }
-  const { latitude, longitude, name, country, admin1 } = lugar;
-  const w = await fetchJSON(
-    "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude +
-    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m" +
-    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=auto"
-  );
-  const c = w.current;
-  const [desc, emoji] = WMO[c.weather_code] || ["—", "🌡️"];
+  const { latitude, longitude, name, country, admin1, timezone } = lugar;
   const local = name + (admin1 ? ", " + admin1 : "") + (country ? ", " + country : "");
-  const dias = (w.daily?.time || []).map((dia, i) => {
-    const [dDesc, dEmoji] = WMO[w.daily.weather_code[i]] || ["—", "🌡️"];
-    const rotulo = i === 0 ? "Hoje" : i === 1 ? "Amanhã" : dia;
-    const chuva = w.daily.precipitation_probability_max?.[i];
-    return `<tr><td class="k">${esc(rotulo)}</td><td class="v">${dEmoji} ${esc(dDesc)} · ${esc(w.daily.temperature_2m_min[i])}–${esc(w.daily.temperature_2m_max[i])} °C${chuva != null ? " · chuva " + esc(chuva) + "%" : ""}</td></tr>`;
+  let clima;
+  try {
+    const w = await fetchJSON(
+      "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude +
+      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m" +
+      "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=auto"
+    );
+    clima = climaOpenMeteo(w);
+  } catch (erroPrincipal) {
+    // A Open-Meteo limita pedidos por rede; se falhar, usa logo outra fonte gratuita.
+    try {
+      const met = await fetchJSON(
+        "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" + Number(latitude).toFixed(4) + "&lon=" + Number(longitude).toFixed(4)
+      );
+      clima = parseMetNo(met, timezone);
+    } catch {
+      throw new Error("Não consegui buscar o clima agora. Espera um pouco e tenta outra vez.");
+    }
+  }
+  cacheSet(cacheKey, { clima, local }, 30 * 60 * 1000);
+  return renderClima(clima, local);
+}
+
+function renderClima(clima, local) {
+  const dias = (clima.daily || []).map((d, i) => {
+    const rotulo = i === 0 ? "Hoje" : i === 1 ? "Amanhã" : d.date;
+    return `<tr><td class="k">${esc(rotulo)}</td><td class="v">${d.emoji} ${esc(d.desc)} · ${esc(d.min)}–${esc(d.max)} °C${d.rainChance != null ? " · chuva " + esc(d.rainChance) + "%" : ""}</td></tr>`;
   }).join("");
+  const linha = (k, v) => v == null ? "" : `<tr><td class="k">${esc(k)}</td><td class="v">${esc(v)}</td></tr>`;
   return setOut("clima-out",
-    `<div class="big">${emoji} ${esc(desc)}</div>` +
-    `<div class="dim">${esc(local)} · atualizado ${esc((w.current.time || "").replace("T", " "))}</div><br>` +
+    `<div class="big">${clima.emoji} ${esc(clima.desc)}</div>` +
+    `<div class="dim">${esc(local)}${clima.time ? " · atualizado " + esc(String(clima.time).replace("T", " ").replace(/Z$/, "")) : ""}</div><br>` +
     `<table>` +
-    `<tr><td class="k">Temperatura</td><td class="v">${esc(c.temperature_2m)} °C</td></tr>` +
-    `<tr><td class="k">Sensação</td><td class="v">${esc(c.apparent_temperature)} °C</td></tr>` +
-    `<tr><td class="k">Umidade</td><td class="v">${esc(c.relative_humidity_2m)} %</td></tr>` +
-    `<tr><td class="k">Vento</td><td class="v">${esc(c.wind_speed_10m)} km/h</td></tr>` +
+    linha("Temperatura", clima.temperature != null ? clima.temperature + " °C" : null) +
+    linha("Sensação", clima.apparent != null ? clima.apparent + " °C" : null) +
+    linha("Umidade", clima.humidity != null ? clima.humidity + " %" : null) +
+    linha("Vento", clima.windKmh != null ? clima.windKmh + " km/h" : null) +
     `</table>` +
-    (dias ? `<div class="dim" style="margin:10px 0 4px">Previsão de 3 dias</div><table>${dias}</table>` : "")
+    (dias ? `<div class="dim" style="margin:10px 0 4px">Previsão de 3 dias</div><table>${dias}</table>` : "") +
+    `<div class="dim" style="margin-top:8px">Fonte: ${esc(clima.source || "")}</div>`
   );
 }
 $("clima-btn").addEventListener("click", async () => {
@@ -159,7 +196,7 @@ async function toolCambio(valor, de, para) {
     } catch (e) {
       const d = await fetchJSON("https://open.er-api.com/v6/latest/" + de);
       if (!d || d.result !== "success" || !d.rates?.[para]) throw new Error("Câmbio indisponível");
-      rate = Number(d.rates[para]); provider = "ExchangeRate-API (fallback)";
+      rate = Number(d.rates[para]); provider = "ExchangeRate (fonte de reserva)";
     }
   }
   const convertido = convertCurrency(amount, rate);
