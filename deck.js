@@ -1,4 +1,4 @@
-/* Deck de categorias — lote 1: Animals, Art & Design (Anti-Malware sem cartões honestos) + modelo teste.
+/* Deck de categorias — lotes 1-2 (Authentication e Anti-Malware sem cartões honestos) + modelo teste.
    Anime e cartões de cores removidos a pedido do Manno (26/12/2026).
    Regra do Manno: só APIs que funcionam dentro do cartão, grátis,
    sem chave e com CORS aberto. Nada de cartão só-documentação.
@@ -69,6 +69,39 @@ const CATEGORIES = sortAZ([
           const imgs = (d.icons || []).map((i) =>
             `<img class="deck-icon" src="https://api.iconify.design/${esc(i)}.svg" alt="${esc(i)}" title="${esc(i)}">`).join("");
           return `<div class="deck-icons">${imgs}</div><div class="dim">${esc((d.icons || []).join(" · "))} · fonte Iconify</div>`; } },
+    ], "name"),
+  },
+  {
+    id: "blockchain", name: "Blockchain", ico: "⛓️", desc: "Blockchain — blocos e rede Ergo",
+    cards: sortAZ([
+      { name: "ErgoScan", desc: "Último bloco da rede Ergo, ao vivo.", btn: "Ver último bloco",
+        ativar: async () => { const d = await fetchJSON("https://api.ergoscan.me/blocks?limit=1"); const b=d.items[0];
+          return `<div class="big">Bloco ${esc(b.height)}</div><div class="def">${esc(b.transactionsCount)} transações · minerador ${esc(b.miner?.name||"")}</div><div class="dim">Fonte: ErgoScan</div>`; } },
+    ], "name"),
+  },
+  {
+    id: "books", name: "Books", ico: "📚", desc: "Livros — Bíblia, poesia e Alcorão",
+    cards: sortAZ([
+      { name: "Bible-api", desc: "Um versículo da Bíblia, em inglês.", btn: "Ver versículo",
+        ativar: async () => { const d = await fetchJSON("https://bible-api.com/john%203:16");
+          return `<div class="big">${esc(d.reference)}</div><div class="def">${esc(d.text)}</div><div class="dim">Fonte: Bible-api</div>`; } },
+      { name: "PoetryDB", desc: "Um poema clássico aleatório, em inglês.", btn: "Ver poema",
+        ativar: async () => { const d = await fetchJSON("https://poetrydb.org/random"); const p=d[0];
+          return `<div class="big">${esc(p.title)}</div><div class="def">${esc((p.lines||[]).filter(Boolean).slice(0,6).join(" / "))}</div><div class="dim">${esc(p.author)} · fonte PoetryDB</div>`; } },
+      { name: "Quran Cloud", desc: "Primeira sura do Alcorão, em árabe.", btn: "Ver sura",
+        ativar: async () => { const d = await fetchJSON("https://api.alquran.cloud/v1/surah/1"); const x=d.data;
+          return `<div class="big">${esc(x.englishName)} — ${esc(x.englishNameTranslation)}</div><div class="def">${esc(x.ayahs?.[0]?.text||"")}</div><div class="dim">${esc(x.numberOfAyahs)} versículos · fonte Quran Cloud</div>`; } },
+    ], "name"),
+  },
+  {
+    id: "business", name: "Business", ico: "🏢", desc: "Negócios — taxas de venda e software BR",
+    cards: sortAZ([
+      { name: "Seller Fee", desc: "Quanto sobra de uma venda de US$ 20 em cada plataforma.", btn: "Comparar taxas",
+        ativar: async () => { const d = await fetchJSON("https://seller-fee-api.narwhalapis.workers.dev/v1/compare?amount=20");
+          return d.results.slice(0,5).map(r=>`<div class="def"><strong>${esc(r.label)}</strong>: sobra US$ ${fmt(r.net)} (taxa ${fmt(r.effective_rate_pct,1)}%)</div>`).join("")+`<div class="dim">Fonte: Seller Fee</div>`; } },
+      { name: "Softoteca", desc: "Catálogo brasileiro de software — primeiros da lista.", btn: "Ver catálogo",
+        ativar: async () => { const d = await fetchJSON("https://softoteca.com.br/v1/software?limit=5"); const itens=d.itens||d.items||d.softwares||d.data||[];
+          return itens.slice(0,5).map(x=>`<div class="def"><strong>${esc(x.nome||x.name||x.slug)}</strong></div>`).join("")||`<div class="def">${esc(d.descricao||"Catálogo ativo")}</div>`; } },
     ], "name"),
   },
   {
