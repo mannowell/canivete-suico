@@ -8,8 +8,10 @@ Site pessoal de utilitários do dia a dia numa página só — HTML/CSS/JS puro,
 
 | Utilitário | Fonte | Notas |
 |---|---|---|
-| Clima agora | [Open-Meteo](https://open-meteo.com/) (geocoding + forecast) | Sem chave |
-| Câmbio de moedas | [ExchangeRate-API](https://www.exchangerate-api.com/) (`open.er-api.com`), fallback [Frankfurter](https://frankfurter.app/) | Base USD |
+| Clima agora + 3 dias | [Open-Meteo](https://open-meteo.com/) (geocoding + forecast) | Sem chave; atalhos Castelo Branco/Cáceres/Lisboa; tier gratuito só uso não comercial |
+| Câmbio EUR/BRL/USD | [Frankfurter v2](https://frankfurter.dev/), fallback [ExchangeRate-API](https://www.exchangerate-api.com/) | Valor editável; taxa de referência com data |
+| Localidades em Portugal | [hexplace](https://hexplace.org/developers/) | Renda, venda, clima, serviços; CC BY 4.0 com crédito; cache 1h |
+| Combustível PT/ES | [OpenVan.camp](https://openvan.camp/docs) | Preços médios €/L; CC BY 4.0 com crédito; cache 10min |
 | Cripto ao vivo | [CoinGecko](https://www.coingecko.com/) | BTC/ETH em BRL/USD + variação 24h |
 | QR Code | [goqr.me](https://goqr.me/api/) (`api.qrserver.com`) | O texto é enviado à API para gerar a imagem |
 | Meu IP | [ipwho.is](https://ipwho.is/), fallback [ipinfo.io](https://ipinfo.io/) | Mostra IP público, localização e ISP |
@@ -51,14 +53,14 @@ O service worker guarda apenas o app shell (ficheiros próprios). Respostas das 
 - Todas as chamadas têm timeout de 15 s e mostram erro legível no cartão (incluindo HTTP 429 — limite de pedidos da API — com pedido para esperar e tentar de novo).
 - As APIs são gratuitas e de terceiros: podem ter rate limits, mudar ou cair sem aviso. Câmbio e IP têm API de fallback; as restantes mostram o erro.
 - Não há chaves de API no código — todas as fontes usadas são públicas sem chave.
-- Privacidade: os utilitários online enviam o que escreves (cidade, CEP, palavra, URL, texto do QR) à API respetiva. UUID e senha são gerados localmente e nunca saem do browser.
+- Privacidade: os utilitários online enviam o que escreves (cidade, CEP, palavra, URL, texto do QR) à API respetiva. UUID e senha são gerados localmente e nunca saem do browser. A página inclui estatísticas próprias com Umami auto-hospedado (`mannostats.duckdns.org`), sem cookies de publicidade.
 
 ## Estrutura
 
 ```
 index.html      página e cartões
 style.css       estilos
-utils.js        funções puras (escape, CEP, URL, UUID, senha) — testáveis
+utils.js        funções puras (escape, CEP, URL, UUID, senha, parsers APIs) — testáveis
 app.js          lógica dos cartões e chamadas às APIs
 tests/          testes das funções puras (node:test)
 screenshot.png  captura da página

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>🪛 Canivete Suíço — Ferramentas úteis do Manno</title>
-<meta name="description" content="Canivete suíço pessoal: clima, câmbio, cripto, QR code, IP, CEP, piadas, dicionários, lorem ipsum e mais — 100% APIs públicas gratuitas, sem backend.">
+<meta name="description" content="Canivete suíço pessoal: clima, câmbio, localidades PT, combustível PT/ES, cripto, QR code, IP, CEP e mais — 100% APIs públicas gratuitas, sem backend.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪛</text></svg>">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Canivete">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script defer src="https://mannostats.duckdns.org/script.js" data-website-id="1401708d-0a6e-420e-b3f9-ad30b9a1b233"></script>
 </head>
 <body>
 
@@ -41,14 +42,19 @@
       <span class="ico">🌦️</span>
       <div class="card-title">
         <h2>Clima agora</h2>
-        <p>Tempo atual em qualquer cidade do mundo</p>
+        <p>Tempo atual e previsão de 3 dias</p>
       </div>
       <span class="badge ok">sem chave</span>
     </div>
     <div class="card-body">
       <div class="row">
-        <input id="clima-cidade" type="text" value="Lisboa" placeholder="Cidade…" autocomplete="off">
+        <input id="clima-cidade" type="text" value="Castelo Branco" placeholder="Cidade…" autocomplete="off">
         <button class="btn" id="clima-btn">Ver clima</button>
+      </div>
+      <div class="row">
+        <button class="chip" data-clima-cidade="Castelo Branco">Castelo Branco</button>
+        <button class="chip" data-clima-cidade="Cáceres">Cáceres</button>
+        <button class="chip" data-clima-cidade="Lisboa">Lisboa</button>
       </div>
       <div class="out" id="clima-out" aria-live="polite"></div>
     </div>
@@ -61,18 +67,68 @@
       <span class="ico">💱</span>
       <div class="card-title">
         <h2>Câmbio de moedas</h2>
-        <p>Dólar, euro, libra… e quanto vale em reais</p>
+        <p>Conversor EUR, BRL e USD com valor editável</p>
       </div>
       <span class="badge ok">sem chave</span>
     </div>
     <div class="card-body">
       <div class="row">
-        <button class="btn" id="cambio-btn">Atualizar cotações</button>
-        <span class="hint">base: USD</span>
+        <input id="cambio-valor" type="text" value="100" inputmode="decimal" aria-label="Valor a converter">
+        <select id="cambio-de" class="sel" aria-label="Moeda de origem">
+          <option value="EUR" selected>EUR €</option><option value="BRL">BRL R$</option><option value="USD">USD US$</option>
+        </select>
+        <span class="hint">→</span>
+        <select id="cambio-para" class="sel" aria-label="Moeda de destino">
+          <option value="EUR">EUR €</option><option value="BRL" selected>BRL R$</option><option value="USD">USD US$</option>
+        </select>
+        <button class="btn" id="cambio-btn">Converter</button>
       </div>
       <div class="out" id="cambio-out" aria-live="polite"></div>
     </div>
-    <div class="card-foot"><span class="api">ExchangeRate-API (open.er-api.com) · fallback Frankfurter</span><button class="copy" data-copy="cambio-out">copiar</button></div>
+    <div class="card-foot"><span class="api">Frankfurter v2 · fallback ExchangeRate-API</span><button class="copy" data-copy="cambio-out">copiar</button></div>
+  </section>
+
+  <!-- ============ HEXPLACE ============ -->
+  <section class="card" id="card-hexplace" data-tool="hexplace">
+    <div class="card-head">
+      <span class="ico">🏘️</span>
+      <div class="card-title">
+        <h2>Localidades em Portugal</h2>
+        <p>Renda, preço de casa, clima e serviços por localidade</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <input id="hexplace-input" type="text" value="Castelo Branco" placeholder="Localidade em Portugal…" autocomplete="off">
+        <button class="btn" id="hexplace-btn">Ver localidade</button>
+      </div>
+      <div class="out" id="hexplace-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">hexplace · CC BY 4.0</span><button class="copy" data-copy="hexplace-out">copiar</button></div>
+  </section>
+
+  <!-- ============ COMBUSTÍVEL ============ -->
+  <section class="card" id="card-combustivel" data-tool="combustivel">
+    <div class="card-head">
+      <span class="ico">⛽</span>
+      <div class="card-title">
+        <h2>Combustível PT/ES</h2>
+        <p>Preços médios por litro em Portugal e Espanha</p>
+      </div>
+      <span class="badge ok">sem chave</span>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <select id="combustivel-pais" class="sel" aria-label="País">
+          <option value="PT" selected>Portugal</option>
+          <option value="ES">Espanha</option>
+        </select>
+        <button class="btn" id="combustivel-btn">Ver preços</button>
+      </div>
+      <div class="out" id="combustivel-out" aria-live="polite"></div>
+    </div>
+    <div class="card-foot"><span class="api">OpenVan.camp · CC BY 4.0</span><button class="copy" data-copy="combustivel-out">copiar</button></div>
   </section>
 
   <!-- ============ CRIPTO ============ -->
@@ -370,8 +426,8 @@
 </main>
 
 <footer class="foot">
-  <p>🪛 Canivete Suíço do Manno · construído com <a href="https://github.com/public-apis/public-apis" target="_blank" rel="noopener">public-apis</a> + <a href="https://github.com/vinta/awesome-python" target="_blank" rel="noopener">awesome-python</a> · sem backend, sem cookies, sem rastreadores.</p>
-  <p class="foot-small">APIs públicas gratuitas usadas: Open-Meteo · ExchangeRate-API · CoinGecko · goqr.me · ipwho.is · ViaCEP · JokeAPI · chucknorris.io · DummyJSON · Free Dictionary API · Dicionário Aberto · Bacon Ipsum · Dog CEO · is.gd</p>
+  <p>🪛 Canivete Suíço do Manno · construído com <a href="https://github.com/public-apis/public-apis" target="_blank" rel="noopener">public-apis</a> + <a href="https://github.com/vinta/awesome-python" target="_blank" rel="noopener">awesome-python</a> · sem backend próprio e sem cookies de publicidade; estatísticas próprias com Umami auto-hospedado.</p>
+  <p class="foot-small">APIs públicas gratuitas usadas: Open-Meteo · Frankfurter · hexplace · OpenVan.camp · ExchangeRate-API · CoinGecko · goqr.me · ipwho.is · ViaCEP · JokeAPI · chucknorris.io · DummyJSON · Free Dictionary API · Dicionário Aberto · Bacon Ipsum · Dog CEO · is.gd</p>
 </footer>
 
 <div id="offline-banner" hidden style="position:fixed;left:0;right:0;bottom:0;z-index:50;background:#7f1d1d;color:#fff;text-align:center;padding:.6rem 1rem;font-size:.9rem">

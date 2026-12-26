@@ -2,7 +2,7 @@
 "use strict";
 
 const $ = (id) => document.getElementById(id);
-const { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha } = window.CaniveteUtils;
+const { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha, slugifyTown, parseAmount, convertCurrency, parseFrankfurter, parseHexplace, parseOpenVan } = window.CaniveteUtils;
 
 /* ---------- helpers ---------- */
 async function fetchJSON(url, opts = {}) {
@@ -27,6 +27,19 @@ function setOut(id, content, cls) {
   out.className = "out" + (cls ? " " + cls : "");
   out.innerHTML = content;
   return out;
+}
+
+/* Cache curto no browser, respeitando pedidos das fontes (hexplace 1h, combustível 10min). */
+function cacheGet(key) {
+  try {
+    const raw = localStorage.getItem("canivete:" + key);
+    if (!raw) return null;
+    const item = JSON.parse(raw);
+    return item.expires > Date.now() ? item.data : null;
+  } catch { return null; }
+}
+function cacheSet(key, data, ttlMs) {
+  try { localStorage.setItem("canivete:" + key, JSON.stringify({ expires: Date.now() + ttlMs, data })); } catch {}
 }
 
 function setBusy(btn, busy, label) {
@@ -74,18 +87,36 @@ const WMO = {
   95: ["Tempestade", "⛈️"], 96: ["Tempestade com granizo", "⛈️"], 99: ["Tempestade com granizo forte", "⛈️"],
 };
 
+const CIDADES_RAPIDAS = {
+  "castelo branco": { latitude: 39.82364, longitude: -7.49101, name: "Castelo Branco", country: "Portugal" },
+  "caceres": { latitude: 39.47649, longitude: -6.37224, name: "Cáceres", country: "Espanha" },
+  "lisboa": { latitude: 38.72509, longitude: -9.1498, name: "Lisboa", country: "Portugal" },
+};
+
 async function toolClima(cidade) {
-  cidade = (cidade || "Lisboa").trim();
-  const geo = await fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cidade) + "&count=1&language=pt&format=json");
-  if (!geo.results || !geo.results.length) throw new Error("Cidade não encontrada: " + cidade);
-  const { latitude, longitude, name, country, admin1 } = geo.results[0];
+  cidade = (cidade || "Castelo Branco").trim();
+  // Atalhos conhecidos dispensam geocoding (menos pedidos, sem rate limit dessa API).
+  let lugar = CIDADES_RAPIDAS[slugifyTown(cidade).replace(/-/g, " ")];
+  if (!lugar) {
+    const geo = await fetchJSON("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(cidade) + "&count=1&language=pt&format=json");
+    if (!geo.results || !geo.results.length) throw new Error("Cidade não encontrada: " + cidade);
+    lugar = geo.results[0];
+  }
+  const { latitude, longitude, name, country, admin1 } = lugar;
   const w = await fetchJSON(
     "https://api.open-meteo.com/v1/forecast?latitude=" + latitude + "&longitude=" + longitude +
-    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto"
+    "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m" +
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=auto"
   );
   const c = w.current;
   const [desc, emoji] = WMO[c.weather_code] || ["—", "🌡️"];
   const local = name + (admin1 ? ", " + admin1 : "") + (country ? ", " + country : "");
+  const dias = (w.daily?.time || []).map((dia, i) => {
+    const [dDesc, dEmoji] = WMO[w.daily.weather_code[i]] || ["—", "🌡️"];
+    const rotulo = i === 0 ? "Hoje" : i === 1 ? "Amanhã" : dia;
+    const chuva = w.daily.precipitation_probability_max?.[i];
+    return `<tr><td class="k">${esc(rotulo)}</td><td class="v">${dEmoji} ${esc(dDesc)} · ${esc(w.daily.temperature_2m_min[i])}–${esc(w.daily.temperature_2m_max[i])} °C${chuva != null ? " · chuva " + esc(chuva) + "%" : ""}</td></tr>`;
+  }).join("");
   return setOut("clima-out",
     `<div class="big">${emoji} ${esc(desc)}</div>` +
     `<div class="dim">${esc(local)} · atualizado ${esc((w.current.time || "").replace("T", " "))}</div><br>` +
@@ -94,7 +125,8 @@ async function toolClima(cidade) {
     `<tr><td class="k">Sensação</td><td class="v">${esc(c.apparent_temperature)} °C</td></tr>` +
     `<tr><td class="k">Umidade</td><td class="v">${esc(c.relative_humidity_2m)} %</td></tr>` +
     `<tr><td class="k">Vento</td><td class="v">${esc(c.wind_speed_10m)} km/h</td></tr>` +
-    `</table>`
+    `</table>` +
+    (dias ? `<div class="dim" style="margin:10px 0 4px">Previsão de 3 dias</div><table>${dias}</table>` : "")
   );
 }
 $("clima-btn").addEventListener("click", async () => {
@@ -104,34 +136,107 @@ $("clima-btn").addEventListener("click", async () => {
   finally { setBusy(btn, false); }
 });
 $("clima-cidade").addEventListener("keydown", (e) => { if (e.key === "Enter") $("clima-btn").click(); });
+document.querySelectorAll("[data-clima-cidade]").forEach((chip) => {
+  chip.addEventListener("click", () => { $("clima-cidade").value = chip.dataset.climaCidade; $("clima-btn").click(); });
+});
 
 /* ============================================================
-   2. CÂMBIO — ExchangeRate-API (open.er-api.com), fallback Frankfurter
+   2. CÂMBIO — Frankfurter v2 (EUR/BRL/USD), fallback ExchangeRate-API
    ============================================================ */
-const MOEDAS = { BRL: "Real brasileiro", EUR: "Euro", GBP: "Libra", JPY: "Iene", CAD: "Dólar canadense", CHF: "Franco suíço" };
+const SIMBOLOS = { EUR: "€", BRL: "R$", USD: "US$" };
 
-async function toolCambio() {
-  let data;
-  try {
-    data = await fetchJSON("https://open.er-api.com/v6/latest/USD");
-    if (!data || data.result !== "success") throw new Error("resposta inválida");
-  } catch (e) {
-    const f = await fetchJSON("https://api.frankfurter.app/latest?from=USD&to=" + Object.keys(MOEDAS).join(","));
-    data = { rates: f.rates, date: f.date, provider: "Frankfurter" };
+async function toolCambio(valor, de, para) {
+  const amount = parseAmount(valor ?? $("cambio-valor").value);
+  de = (de || $("cambio-de").value || "EUR").toUpperCase();
+  para = (para || $("cambio-para").value || "BRL").toUpperCase();
+  if (!Number.isFinite(amount)) throw new Error("Valor inválido");
+  let rate = 1, date = "", provider = "mesma moeda";
+  if (de !== para) {
+    try {
+      const f = parseFrankfurter(await fetchJSON(
+        "https://api.frankfurter.dev/v2/rate/" + de.toLowerCase() + "/" + para.toLowerCase()));
+      rate = f.rate; date = f.date; provider = "Frankfurter v2 (taxa de referência)";
+    } catch (e) {
+      const d = await fetchJSON("https://open.er-api.com/v6/latest/" + de);
+      if (!d || d.result !== "success" || !d.rates?.[para]) throw new Error("Câmbio indisponível");
+      rate = Number(d.rates[para]); provider = "ExchangeRate-API (fallback)";
+    }
   }
-  const rows = Object.entries(MOEDAS)
-    .filter(([code]) => data.rates[code])
-    .map(([code, nome]) => `<tr><td class="k">${esc(nome)} (${esc(code)})</td><td class="v">${esc(Number(data.rates[code]).toFixed(4))}</td></tr>`)
-    .join("");
+  const convertido = convertCurrency(amount, rate);
+  const fmt = (n) => n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return setOut("cambio-out",
-    `<div class="big">1 USD =</div><table>${rows}</table>` +
-    `<div class="dim" style="margin-top:8px">Base: Dólar americano · ${esc(data.date || "")} · ${esc(data.provider || "ExchangeRate-API")}</div>`
+    `<div class="big">${esc(SIMBOLOS[de] || de)} ${esc(fmt(amount))} = ${esc(SIMBOLOS[para] || para)} ${esc(fmt(convertido))}</div>` +
+    `<div class="dim" style="margin-top:8px">1 ${esc(de)} = ${esc(rate.toFixed(4))} ${esc(para)}${date ? " · " + esc(date) : ""} · ${esc(provider)}</div>`
   );
 }
 $("cambio-btn").addEventListener("click", async () => {
-  const btn = $("cambio-btn"); setBusy(btn, true, "Carregando…");
+  const btn = $("cambio-btn"); setBusy(btn, true, "Convertendo…");
   try { await toolCambio(); }
   catch (err) { setOut("cambio-out", `<span class="err">⚠️ ${esc(err.message)}</span>`); }
+  finally { setBusy(btn, false); }
+});
+$("cambio-valor").addEventListener("keydown", (e) => { if (e.key === "Enter") $("cambio-btn").click(); });
+
+/* ============================================================
+   2b. LOCALIDADES PT — hexplace (CC BY 4.0, cache 1h)
+   ============================================================ */
+async function toolHexplace(nome) {
+  const slug = slugifyTown(nome ?? $("hexplace-input").value);
+  if (!slug) throw new Error("Digite uma localidade de Portugal");
+  let data = cacheGet("hexplace:" + slug);
+  if (!data) {
+    data = await fetchJSON("https://hexplace.org/api/v1/portugal/towns/" + encodeURIComponent(slug));
+    cacheSet("hexplace:" + slug, data, 60 * 60 * 1000);
+  }
+  const t = parseHexplace(data);
+  const linha = (k, v) => v == null ? "" : `<tr><td class="k">${esc(k)}</td><td class="v">${esc(v)}</td></tr>`;
+  const url = "https://hexplace.org/portugal/" + encodeURIComponent(t.slug || slug) + "/";
+  return setOut("hexplace-out",
+    `<div class="big">${esc(t.name)}${t.region ? " · " + esc(t.region) : ""}</div><table>` +
+    linha("População", t.population?.toLocaleString("pt-PT")) +
+    linha("Renda média", t.rentM2 != null ? t.rentM2 + " €/m²/mês" : null) +
+    linha("Preço de venda", t.saleM2 != null ? Number(t.saleM2).toLocaleString("pt-PT") + " €/m²" : null) +
+    linha("Máxima janeiro / julho", t.janHigh != null && t.julHigh != null ? t.janHigh + " °C / " + t.julHigh + " °C" : null) +
+    linha("Dias acima de 35 °C/ano", t.hotDays) +
+    linha("Hospital / comboio", [t.hospitalKm != null ? t.hospitalKm + " km" : null, t.trainKm != null ? t.trainKm + " km" : null].filter(Boolean).join(" · ") || null) +
+    `</table><div class="dim" style="margin-top:8px">Dados: <a href="${esc(url)}" target="_blank" rel="noopener">hexplace</a> (CC BY 4.0)${t.updated ? " · atualizado " + esc(t.updated) : ""}</div>`
+  );
+}
+$("hexplace-btn").addEventListener("click", async () => {
+  const btn = $("hexplace-btn"); setBusy(btn, true, "Buscando…");
+  try { await toolHexplace(); }
+  catch (err) { setOut("hexplace-out", `<span class="err">⚠️ ${esc(err.message)}</span>`); }
+  finally { setBusy(btn, false); }
+});
+$("hexplace-input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("hexplace-btn").click(); });
+
+/* ============================================================
+   2c. COMBUSTÍVEL PT/ES — OpenVan.camp (CC BY 4.0, cache 10min)
+   ============================================================ */
+async function toolCombustivel(pais) {
+  const code = (pais || $("combustivel-pais").value || "PT").toUpperCase();
+  let data = cacheGet("combustivel:" + code);
+  if (!data) {
+    data = await fetchJSON("https://openvan.camp/api/fuel/prices?country=" + code.toLowerCase() + "&source=canivete-suico");
+    cacheSet("combustivel:" + code, data, 10 * 60 * 1000);
+  }
+  const f = parseOpenVan(data, code);
+  const nomes = { gasoline: "Gasolina", gasoline_premium: "Gasolina premium", diesel: "Gasóleo/diesel", diesel_premium: "Diesel premium", lpg: "GPL/LPG" };
+  const rows = Object.entries(nomes)
+    .filter(([k]) => f.prices[k] != null)
+    .map(([k, nome]) => `<tr><td class="k">${esc(nome)}</td><td class="v">${esc(Number(f.prices[k]).toFixed(3))} €/L</td></tr>`)
+    .join("");
+  if (!rows) throw new Error("Sem preços para " + code);
+  return setOut("combustivel-out",
+    `<div class="big">${esc(f.name)} — preços médios</div><table>${rows}</table>` +
+    `<div class="dim" style="margin-top:8px">Dados: <a href="https://openvan.camp/" target="_blank" rel="noopener">OpenVan.camp</a> (CC BY 4.0)` +
+    `${f.sources.length ? " · fontes: " + esc(f.sources.join(", ")) : ""}${f.fetchedAt ? " · recolhido " + esc(f.fetchedAt.slice(0, 10)) : ""}</div>`
+  );
+}
+$("combustivel-btn").addEventListener("click", async () => {
+  const btn = $("combustivel-btn"); setBusy(btn, true, "Buscando…");
+  try { await toolCombustivel(); }
+  catch (err) { setOut("combustivel-out", `<span class="err">⚠️ ${esc(err.message)}</span>`); }
   finally { setBusy(btn, false); }
 });
 
@@ -449,8 +554,10 @@ async function runAutoTest() {
   report.hidden = false;
   const linhas = ["🪛 AUTOTESTE do Canivete Suíço — " + new Date().toISOString()];
   const testes = [
-    ["clima", () => toolClima("Lisboa")],
-    ["cambio", () => toolCambio()],
+    ["clima", () => toolClima("Castelo Branco")],
+    ["cambio", () => toolCambio(100, "EUR", "BRL")],
+    ["hexplace", () => toolHexplace("Castelo Branco")],
+    ["combustivel", () => toolCombustivel("PT")],
     ["cripto", () => toolCripto()],
     ["qr", () => toolQR("https://github.com/public-apis/public-apis")],
     ["ip", () => toolIP()],
