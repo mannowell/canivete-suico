@@ -2,7 +2,7 @@
    Cache apenas do app shell (ficheiros próprios).
    Respostas de APIs de terceiros NUNCA são cacheadas:
    sem rede, os cartões mostram o erro honesto do app.js. */
-const CACHE = "canivete-shell-v2";
+const CACHE = "canivete-shell-v3";
 const SHELL = [
   ".",
   "index.html",
