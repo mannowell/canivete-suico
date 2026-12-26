@@ -35,7 +35,9 @@
 }
 .deck-card.behind-1 { transform: translateY(14px) scale(.96); opacity: .75; }
 .deck-card.behind-2 { transform: translateY(28px) scale(.92); opacity: .45; }
-.deck-card.top { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.deck-card.top { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.deck-card.top * { touch-action: pan-y; } /* iOS: gesto horizontal chega ao JS em qualquer zona do cartão */
+.deck-card.behind-1, .deck-card.behind-2 { pointer-events: none; }
 .deck-card.top:active { cursor: grabbing; }
 .deck-card.top .out { user-select: text; -webkit-user-select: text; }
 .deck-card.flying { transition: transform .38s ease-in, opacity .38s ease-in; }

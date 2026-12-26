@@ -125,7 +125,7 @@ function dragTransform(dx, dy) {
   return `translate(${dx}px, ${dy * 0.35}px) rotate(${rot}deg)`;
 }
 function isInteractiveTarget(el) {
-  return !!(el && el.closest && el.closest("button, a, input, select, textarea, label, .out"));
+  return !!(el && el.closest && el.closest("button, a, input, select, textarea, label"));
 }
 
 if (typeof module !== "undefined" && module.exports) { module.exports = { CATEGORIES, sortAZ, swipeDecision, dragTransform, SWIPE_THRESHOLD }; return; }
@@ -202,7 +202,7 @@ function render() {
   $("deck-next").disabled = indice >= n;
   const top = stack.querySelector(".deck-card.top");
   if (top) ligarArrasto(top);
-  const btn = stack.querySelector("[data-ativar]");
+  const btn = stack.querySelector(".deck-card.top [data-ativar]"); // topo, nunca o cartão de trás
   if (btn) btn.addEventListener("click", () =>
     ativar(atual.cards[Number(btn.dataset.ativar)], Number(btn.dataset.ativar), btn));
   const restart = $("deck-restart");
@@ -234,22 +234,22 @@ function voar(dir) {
 }
 
 function ligarArrasto(card) {
-  let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false;
+  let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, viaTouch = false;
   const tagNext = card.querySelector(".swipe-tag.next");
   const tagPrev = card.querySelector(".swipe-tag.prev");
-  card.addEventListener("pointerdown", (e) => {
-    if (animando || isInteractiveTarget(e.target)) return; // ativar/links/resultados não arrastam
-    dragging = true; startX = e.clientX; startY = e.clientY; dx = 0; dy = 0;
+  const comecar = (x, y, target) => {
+    if (animando || isInteractiveTarget(target)) return false;
+    dragging = true; startX = x; startY = y; dx = 0; dy = 0;
     card.classList.remove("snapback");
-    try { card.setPointerCapture(e.pointerId); } catch (_) {}
-  });
-  card.addEventListener("pointermove", (e) => {
+    return true;
+  };
+  const mover = (x, y) => {
     if (!dragging) return;
-    dx = e.clientX - startX; dy = e.clientY - startY;
+    dx = x - startX; dy = y - startY;
     card.style.transform = dragTransform(dx, dy);
     if (tagNext) tagNext.style.opacity = dx < 0 ? Math.min(1, -dx / SWIPE_THRESHOLD) : 0;
     if (tagPrev) tagPrev.style.opacity = dx > 0 ? Math.min(1, dx / SWIPE_THRESHOLD) : 0;
-  });
+  };
   const soltar = () => {
     if (!dragging) return;
     dragging = false;
@@ -262,8 +262,32 @@ function ligarArrasto(card) {
     if (tagNext) tagNext.style.opacity = 0;
     if (tagPrev) tagPrev.style.opacity = 0;
   };
-  card.addEventListener("pointerup", soltar);
-  card.addEventListener("pointercancel", soltar);
+  // Pointer Events (mouse + toque moderno)
+  card.addEventListener("pointerdown", (e) => {
+    if (viaTouch) return;
+    if (comecar(e.clientX, e.clientY, e.target)) {
+      try { card.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+  });
+  card.addEventListener("pointermove", (e) => { if (!viaTouch) mover(e.clientX, e.clientY); });
+  card.addEventListener("pointerup", () => { if (!viaTouch) soltar(); });
+  card.addEventListener("pointercancel", () => { if (!viaTouch) soltar(); });
+  // Touch Events: reserva para Safari/iOS onde pointercancel rouba o gesto.
+  // Se o toque começar, ele manda e os pointer events são ignorados.
+  card.addEventListener("touchstart", (e) => {
+    const t = e.changedTouches[0];
+    if (t && comecar(t.clientX, t.clientY, e.target)) viaTouch = true;
+  }, { passive: true });
+  card.addEventListener("touchmove", (e) => {
+    if (!viaTouch || !dragging) return;
+    const t = e.changedTouches[0];
+    if (!t) return;
+    mover(t.clientX, t.clientY);
+    if (Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault(); // horizontal é nosso; vertical rola a página
+  }, { passive: false });
+  const fimTouch = () => { if (viaTouch) { soltar(); viaTouch = false; } };
+  card.addEventListener("touchend", fimTouch);
+  card.addEventListener("touchcancel", fimTouch);
 }
 
 $("deck-prev").addEventListener("click", () => voar("prev"));
