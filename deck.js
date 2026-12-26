@@ -1,4 +1,5 @@
-/* Deck de categorias — lotes 1-3 (Authentication, Anti-Malware, Cloud Storage e CI sem cartões honestos; WhiteBIT sem CORS) + modelo teste.
+/* Deck de categorias — lotes 1-4 (Authentication, Anti-Malware, Cloud Storage e CI sem cartões honestos; WhiteBIT sem CORS)
+   Removidos a pedido do Manno 26/12: Cat/Dog Facts, PlaceBear, Quran Cloud, Iconify, Blockchain e Business. + modelo teste.
    Anime e cartões de cores removidos a pedido do Manno (26/12/2026).
    Regra do Manno: só APIs que funcionam dentro do cartão, grátis,
    sem chave e com CORS aberto. Nada de cartão só-documentação.
@@ -22,6 +23,16 @@ async function fetchJSON(url) {
     return await r.json();
   } finally { clearTimeout(t); }
 }
+async function fetchJSONPost(url, body) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 15000);
+  try {
+    const r = await fetch(url, { method: "POST", signal: ctl.signal, headers: { Accept: "application/json", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (r.status === 429) throw new Error("Limite de pedidos atingido. Espera um pouco e tenta outra vez.");
+    if (!r.ok) throw new Error("A fonte respondeu com erro (" + r.status + "). Tenta outra vez.");
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
 const fmt = (n, d = 2) => Number(n).toLocaleString("pt-PT", { minimumFractionDigits: d, maximumFractionDigits: d });
 const jobList = (jobs) => jobs.slice(0, 5).map((j) =>
   `<div class="def"><strong>${esc(j.title)}</strong><br><span class="dim">${esc(j.company)}${j.where ? " · " + esc(j.where) : ""}</span><br><a href="${esc(j.url)}" target="_blank" rel="noopener">ver vaga</a></div>`
@@ -30,14 +41,8 @@ const jobList = (jobs) => jobs.slice(0, 5).map((j) =>
 /* Cada cartão: ativar() devolve HTML já escapado com o resultado real. */
 const CATEGORIES = sortAZ([
   {
-    id: "animals", name: "Animals", ico: "🐾", desc: "Animais — factos e fotos",
+    id: "animals", name: "Animals", ico: "🐾", desc: "Animais — fotos de cães e gatos",
     cards: sortAZ([
-      { name: "Cat Facts", desc: "Um facto curioso sobre gatos, em inglês.", btn: "Ver facto",
-        ativar: async () => { const d = await fetchJSON("https://catfact.ninja/fact");
-          return `<div class="big">🐱</div><div class="def">${esc(d.fact)}</div><div class="dim">Fonte: Cat Facts</div>`; } },
-      { name: "Dog Facts", desc: "Um facto curioso sobre cães, em inglês.", btn: "Ver facto",
-        ativar: async () => { const d = await fetchJSON("https://dog-api.kinduff.com/api/facts");
-          return `<div class="big">🐶</div><div class="def">${esc((d.facts || [])[0] || "")}</div><div class="dim">Fonte: Dog Facts</div>`; } },
       { name: "Dogs", desc: "Foto aleatória de cão, por raça.", btn: "Ver foto",
         ativar: async () => { const d = await fetchJSON("https://dog.ceo/api/breeds/image/random");
           return `<img class="deck-img" src="${esc(d.message)}" alt="Cão"><div class="dim">Fonte: Dog CEO</div>`; } },
@@ -45,8 +50,6 @@ const CATEGORIES = sortAZ([
         ativar: async () => { const codes = [200,201,301,400,401,403,404,418,500,503];
           const c = codes[Math.floor(Math.random() * codes.length)];
           return `<img class="deck-img" src="https://http.cat/${c}.jpg" alt="Gato HTTP ${c}"><div class="dim">Código ${c} · fonte HTTP Cat</div>`; } },
-      { name: "PlaceBear", desc: "Foto de urso para usar como imagem de exemplo.", btn: "Ver urso",
-        ativar: async () => `<img class="deck-img" src="https://placebear.com/400/300?r=${Date.now()}" alt="Urso"><div class="dim">Fonte: PlaceBear</div>` },
       { name: "RandomDog", desc: "Foto ou vídeo aleatório de cão.", btn: "Ver cão",
         ativar: async () => { const d = await fetchJSON("https://random.dog/woof.json");
           const media = /\.(mp4|webm)$/i.test(d.url)
@@ -56,7 +59,7 @@ const CATEGORIES = sortAZ([
     ], "name"),
   },
   {
-    id: "art-design", name: "Art & Design", ico: "🎨", desc: "Arte e design — emojis e ícones",
+    id: "art-design", name: "Art & Design", ico: "🎨", desc: "Arte e design — emojis",
     cards: sortAZ([
       { name: "EmojiHub", desc: "Um emoji aleatório, com nome e grupo.", btn: "Ver emoji",
         ativar: async () => { const d = await fetchJSON("https://emojihub.yurace.pro/api/random");
@@ -64,23 +67,10 @@ const CATEGORIES = sortAZ([
             const m = /&#(\d+);/.exec(h); return m ? String.fromCodePoint(Number(m[1])) : "";
           }).join("");
           return `<div class="big" style="font-size:64px">${esc(glyph)}</div><div class="dim">${esc(d.name)} · ${esc(d.group)} · fonte EmojiHub</div>`; } },
-      { name: "Iconify", desc: "Ícones grátis de centenas de conjuntos — procura «cat».", btn: "Ver ícones",
-        ativar: async () => { const d = await fetchJSON("https://api.iconify.design/search?query=cat&limit=6");
-          const imgs = (d.icons || []).map((i) =>
-            `<img class="deck-icon" src="https://api.iconify.design/${esc(i)}.svg" alt="${esc(i)}" title="${esc(i)}">`).join("");
-          return `<div class="deck-icons">${imgs}</div><div class="dim">${esc((d.icons || []).join(" · "))} · fonte Iconify</div>`; } },
     ], "name"),
   },
   {
-    id: "blockchain", name: "Blockchain", ico: "⛓️", desc: "Blockchain — blocos e rede Ergo",
-    cards: sortAZ([
-      { name: "ErgoScan", desc: "Último bloco da rede Ergo, ao vivo.", btn: "Ver último bloco",
-        ativar: async () => { const d = await fetchJSON("https://api.ergoscan.me/blocks?limit=1"); const b=d.items[0];
-          return `<div class="big">Bloco ${esc(b.height)}</div><div class="def">${esc(b.transactionsCount)} transações · minerador ${esc(b.miner?.name||"")}</div><div class="dim">Fonte: ErgoScan</div>`; } },
-    ], "name"),
-  },
-  {
-    id: "books", name: "Books", ico: "📚", desc: "Livros — Bíblia, poesia e Alcorão",
+    id: "books", name: "Books", ico: "📚", desc: "Livros — Bíblia e poesia",
     cards: sortAZ([
       { name: "Bible-api", desc: "Um versículo da Bíblia, em inglês.", btn: "Ver versículo",
         ativar: async () => { const d = await fetchJSON("https://bible-api.com/john%203:16");
@@ -88,20 +78,6 @@ const CATEGORIES = sortAZ([
       { name: "PoetryDB", desc: "Um poema clássico aleatório, em inglês.", btn: "Ver poema",
         ativar: async () => { const d = await fetchJSON("https://poetrydb.org/random"); const p=d[0];
           return `<div class="big">${esc(p.title)}</div><div class="def">${esc((p.lines||[]).filter(Boolean).slice(0,6).join(" / "))}</div><div class="dim">${esc(p.author)} · fonte PoetryDB</div>`; } },
-      { name: "Quran Cloud", desc: "Primeira sura do Alcorão, em árabe.", btn: "Ver sura",
-        ativar: async () => { const d = await fetchJSON("https://api.alquran.cloud/v1/surah/1"); const x=d.data;
-          return `<div class="big">${esc(x.englishName)} — ${esc(x.englishNameTranslation)}</div><div class="def">${esc(x.ayahs?.[0]?.text||"")}</div><div class="dim">${esc(x.numberOfAyahs)} versículos · fonte Quran Cloud</div>`; } },
-    ], "name"),
-  },
-  {
-    id: "business", name: "Business", ico: "🏢", desc: "Negócios — taxas de venda e software BR",
-    cards: sortAZ([
-      { name: "Seller Fee", desc: "Quanto sobra de uma venda de US$ 20 em cada plataforma.", btn: "Comparar taxas",
-        ativar: async () => { const d = await fetchJSON("https://seller-fee-api.narwhalapis.workers.dev/v1/compare?amount=20");
-          return d.results.slice(0,5).map(r=>`<div class="def"><strong>${esc(r.label)}</strong>: sobra US$ ${fmt(r.net)} (taxa ${fmt(r.effective_rate_pct,1)}%)</div>`).join("")+`<div class="dim">Fonte: Seller Fee</div>`; } },
-      { name: "Softoteca", desc: "Catálogo brasileiro de software — primeiros da lista.", btn: "Ver catálogo",
-        ativar: async () => { const d = await fetchJSON("https://softoteca.com.br/v1/software?limit=5"); const itens=d.itens||d.items||d.softwares||d.data||[];
-          return itens.slice(0,5).map(x=>`<div class="def"><strong>${esc(x.nome||x.name||x.slug)}</strong></div>`).join("")||`<div class="def">${esc(d.descricao||"Catálogo ativo")}</div>`; } },
     ], "name"),
   },
   {
@@ -198,6 +174,89 @@ const CATEGORIES = sortAZ([
             `<div class="big">100 € = R$ ${fmt(d.rate * 100)}</div>` +
             `<div class="dim">Data da taxa: ${esc(d.date)} · fonte Frankfurter (BCE)</div>`;
         } },
+      { name: "Currency-api", desc: "Euro para real, dólar, zloty e centenas de códigos.", btn: "Ver câmbio",
+        ativar: async () => { const d = await fetchJSON("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.min.json"); const e=d.eur||{};
+          return `<div class="big">1 € = R$ ${fmt(e.brl,4)}</div><div class="def">1 € = US$ ${fmt(e.usd,4)} · 1 € = ${fmt(e.pln,4)} zł</div><div class="dim">Data: ${esc(d.date)} · fonte Currency-api</div>`; } },
+      { name: "National Bank of Poland", desc: "Taxa oficial euro/zloty do banco central polaco.", btn: "Ver EUR/PLN",
+        ativar: async () => { const d = await fetchJSON("https://api.nbp.pl/api/exchangerates/rates/a/eur/?format=json"); const r=(d.rates||[])[0]||{};
+          return `<div class="big">1 € = ${fmt(r.mid,4)} zł</div><div class="def">100 € = ${fmt(r.mid*100)} zł</div><div class="dim">Tabela ${esc(r.no)} · ${esc(r.effectiveDate)} · fonte NBP</div>`; } },
+    ], "name"),
+  },
+{
+    id: "data-validation", name: "Data Validation", ico: "✅", desc: "Validação — VAT europeu e IBAN",
+    cards: sortAZ([
+      { name: "CheckVAT", desc: "Confirma um número VAT europeu no VIES (exemplo: Google Irlanda).", btn: "Validar VAT",
+        ativar: async () => { const d = await fetchJSON("https://checkvatnumber.co.uk/api/v1/check/IE6388047V");
+          return `<div class="big">${d.valid ? "✅ VAT válido" : "❌ VAT inválido"}</div><div class="def">${esc(d.name||"")}<br>${esc(d.address||"")}</div><div class="dim">${esc(d.vatNumber)} · ${esc(d.countryName)} · fonte CheckVAT/VIES</div>`; } },
+      { name: "EU B2B Compliance", desc: "Valida um IBAN português de exemplo e mostra formato/SEPA.", btn: "Validar IBAN",
+        ativar: async () => { const d = await fetchJSONPost("https://compliance.bltech.tech/v1/validate/iban", { iban: "PT50000201231234567890154" });
+          return `<div class="big">${d.valid ? "✅ IBAN válido" : "❌ IBAN inválido"}</div><div class="def">${esc(d.formatted||"")}</div><div class="dim">País ${esc(d.country_code)} · SEPA ${d.sepa_member ? "sim" : "não"} · fonte EU B2B Compliance</div>`; } },
+    ], "name"),
+  },
+  {
+    id: "development", name: "Development", ico: "🧑‍💻", desc: "Desenvolvimento — ferramentas e testes",
+    cards: sortAZ([
+      { name: "Adivinha pelo nome", desc: "Idade, género e país estimados para o nome «Michael».", btn: "Adivinhar",
+        ativar: async () => { const [a,g,n] = await Promise.all([
+            fetchJSON("https://api.agify.io?name=michael"),
+            fetchJSON("https://api.genderize.io?name=michael"),
+            fetchJSON("https://api.nationalize.io?name=michael")]);
+          const pais = (n.country||[])[0]||{};
+          return `<div class="big">Michael: ~${esc(a.age)} anos</div><div class="def">Género estimado: ${esc(g.gender)} (${fmt((g.probability||0)*100,0)}%) · país mais provável: ${esc(pais.country_id||"")} (${fmt((pais.probability||0)*100,0)}%)</div><div class="dim">Estimativa estatística · fontes Agify/Genderize/Nationalize</div>`; } },
+{ name: "DuckDuckGo", desc: "Resumo instantâneo sobre o DuckDuckGo, em inglês.", btn: "Ver resumo",
+        ativar: async () => { const d = await fetchJSON("https://api.duckduckgo.com/?q=DuckDuckGo&format=json&no_html=1");
+          const txt = d.AbstractText || d.Answer || (d.RelatedTopics||[])[0]?.Text || "Sem resumo agora.";
+          return `<div class="big">${esc(d.Heading||"DuckDuckGo")}</div><div class="def">${esc(txt.slice(0,300))}</div><div class="dim">Fonte: DuckDuckGo / ${esc(d.AbstractSource||"Wikipedia")}</div>`; } },
+      { name: "GithubTrends", desc: "Repositórios que estiveram em alta no GitHub, com estrelas.", btn: "Ver repositórios",
+        ativar: async () => { const d = await fetchJSON("https://githubtrends.app/api/v1/repos.json");
+          const top=[...(Array.isArray(d)?d:[])].sort((a,b)=>(b.stars||0)-(a.stars||0)).slice(0,5);
+          return top.map(x=>`<div class="def"><strong>${esc(x.slug)}</strong> · ⭐ ${esc(x.stars)} · ${esc(x.language||"")}</div>`).join("")+`<div class="dim">Fonte: GithubTrends</div>`; } },
+      { name: "Some Systems Operational", desc: "Estado ao vivo de 253 serviços da internet.", btn: "Ver estado",
+        ativar: async () => { const d = await fetchJSON("https://somesystemsoperational.com/api/v2/summary.json"); const c=d.counts||{};
+          const maus=(d.components||[]).filter(x=>x.status!=="operational").slice(0,4);
+          return `<div class="big">${esc(c.operational)}/${esc(c.total)} operacionais</div>`+
+            maus.map(x=>`<div class="def"><strong>${esc(x.name)}</strong>: ${esc(x.status)}</div>`).join("")+
+            `<div class="dim">Atualizado: ${esc(d.page?.updated_at||"")} · fonte Some Systems Operational</div>`; } },
+      { name: "EndOfLife.date", desc: "Versões do Python e datas de fim de suporte.", btn: "Ver Python",
+        ativar: async () => { const d = await fetchJSON("https://endoflife.date/api/python.json");
+          return d.slice(0,4).map(x=>`<div class="def"><strong>Python ${esc(x.cycle)}</strong> (${esc(x.latest)}) · suporte até ${esc(x.eol)}</div>`).join("")+`<div class="dim">Fonte: EndOfLife.date</div>`; } },
+      { name: "FreeQrly", desc: "Código QR gerado na hora para o site do Canivete.", btn: "Gerar QR",
+        ativar: async () => `<img class="deck-img" src="https://freeqrly.com/api/qr?data=https%3A%2F%2Fcanivete-suico-rho.vercel.app&amp;size=512&amp;margin=4&amp;color=000000&amp;bgcolor=ffffff&amp;ecc=M" alt="QR do Canivete"><div class="dim">Fonte: FreeQrly</div>` },
+      { name: "Httpbin", desc: "O que um servidor vê do teu pedido: IP e navegador.", btn: "Ver o meu pedido",
+        ativar: async () => { const d = await fetchJSON("https://httpbin.org/get");
+          return `<div class="big">IP visto: ${esc(d.origin)}</div><div class="def">${esc(d.headers?.["User-Agent"]||"")}</div><div class="dim">Fonte: Httpbin</div>`; } },
+      { name: "jsDelivr", desc: "Versão mais recente do pacote jquery no npm.", btn: "Ver versão",
+        ativar: async () => { const d = await fetchJSON("https://data.jsdelivr.com/v1/packages/npm/jquery");
+          return `<div class="big">jquery ${esc(d.tags?.latest||"")}</div><div class="dim">Fonte: jsDelivr</div>`; } },
+      { name: "Kroki", desc: "Diagrama gerado a partir de texto (Graphviz).", btn: "Gerar diagrama",
+        ativar: async () => `<img class="deck-img" src="https://kroki.io/graphviz/svg/eNpLyUwvSizIUHBXqPZIzcnJ17ULzy_KSanlAgB1EAjQ" alt="Diagrama Hello World"><div class="dim">Fonte: Kroki</div>` },
+      { name: "MacVendorCheck", desc: "Fabricante por trás de um endereço MAC de exemplo.", btn: "Ver fabricante",
+        ativar: async () => { const d = await fetchJSON("https://macvendorcheck.com/api/mac/286FB9");
+          return `<div class="big">${esc(d.vendor)}</div><div class="def">MAC ${esc(d.mac)} · país ${esc(d.country)}</div><div class="dim">${esc(d.attribution||"Fonte: MacVendorCheck")}</div>`; } },
+      { name: "NetworkCalc", desc: "Registos DNS de example.com.", btn: "Ver DNS",
+        ativar: async () => { const d = await fetchJSON("https://networkcalc.com/api/dns/lookup/example.com"); const r=d.records||{};
+          return `<div class="big">${esc(d.hostname)}</div><div class="def">A: ${esc((r.A||[]).map(x=>x.address).join(", "))}<br>NS: ${esc((r.NS||[]).map(x=>x.nameserver).join(", "))}</div><div class="dim">Fonte: NetworkCalc</div>`; } },
+      { name: "QuickChart", desc: "Gráfico de barras gerado a partir de valores.", btn: "Gerar gráfico",
+        ativar: async () => `<img class="deck-img" src="https://quickchart.io/chart?c=%7Btype%3A%27bar%27%2Cdata%3A%7Blabels%3A%5B%27Hello%20world%27%2C%27Foo%20bar%27%5D%2Cdatasets%3A%5B%7Blabel%3A%27Foo%27%2Cdata%3A%5B1%2C2%5D%7D%5D%7D%7D&amp;w=500&amp;h=300&amp;bkg=white&amp;f=png" alt="Gráfico de barras"><div class="dim">Fonte: QuickChart</div>` },
+    ], "name"),
+  },
+  {
+    id: "dictionaries", name: "Dictionaries", ico: "📖", desc: "Dicionários — palavras em inglês",
+    cards: sortAZ([
+{ name: "High Valyrian Translators", desc: "Palavra aleatória de alto valiriano (Game of Thrones).", btn: "Palavra valiriana",
+        ativar: async () => { const d = await fetchJSON("https://raw.githubusercontent.com/HVTranslators/high-valyrian-api/main/data/high-valyrian-dictionary.json");
+          const w=(Array.isArray(d)?d:[])[Math.floor(Math.random()*d.length)]||{};
+          return `<div class="big">${esc(w.word)} ${esc(w.pronunciation||"")}</div><div class="def">${esc(w.meaning||"")}</div><div class="dim">${esc(w.pos||"")} · fonte High Valyrian Translators (uso educacional, com atribuição)</div>`; } },
+      { name: "Open Dictionary", desc: "Definição e fonética de «hello».", btn: "Definir hello",
+        ativar: async () => { const d = await fetchJSON("https://api.opendictionary.dev/api/v2/entries/en/hello"); const e=(Array.isArray(d)?d[0]:d)||{};
+          const def = e.meanings?.[0]?.definitions?.[0]?.definition || e.definition || "";
+          return `<div class="big">${esc(e.word||"hello")} ${esc(e.phonetic||"")}</div><div class="def">${esc(def)}</div><div class="dim">Fonte: Open Dictionary</div>`; } },
+      { name: "Random Lexicon", desc: "Uma palavra inglesa aleatória com definição.", btn: "Palavra aleatória",
+        ativar: async () => { const d = await fetchJSON("https://randomlexicon.com/api/random-definition");
+          return `<div class="big">${esc(d.word)}</div><div class="def">${esc(d.definition)}</div><div class="dim">${esc(d.pos||"")} · fonte Random Lexicon</div>`; } },
+      { name: "WordSoHard", desc: "Definição de «serendipity» e pontos no Scrabble.", btn: "Definir serendipity",
+        ativar: async () => { const d = await fetchJSON("https://wordsohard.com/api/v1/define/serendipity");
+          return `<div class="big">${esc(d.word)} ${esc(d.phonetic||"")}</div><div class="def">${esc(d.definitions?.[0]?.definition||"")}</div><div class="dim">Scrabble: ${d.scrabble?.valid ? "válida" : "inválida"}, ${esc(d.scrabble?.score)} pontos · ${esc(d.attribution||"Definitions by WordSoHard")}</div>`; } },
     ], "name"),
   },
   {

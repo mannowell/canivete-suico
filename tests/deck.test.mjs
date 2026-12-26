@@ -6,12 +6,16 @@ import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const { CATEGORIES, swipeDecision, dragTransform } = require("../deck.js");
 
-test("deck: categorias lotes 1-3 + modelo teste, ordem A-Z, sem Anime nem cores", () => {
-  assert.deepEqual(CATEGORIES.map((c) => c.name), ["Animals", "Art & Design", "Blockchain", "Books", "Business", "Calendar", "Cryptocurrency", "Currency Exchange", "Jobs", "Weather"]);
-  assert.equal(CATEGORIES.reduce((n, c) => n + c.cards.length, 0), 30);
+test("deck: categorias lotes 1-4 + modelo teste, ordem A-Z, sem removidos", () => {
+  assert.deepEqual(CATEGORIES.map((c) => c.name), ["Animals", "Art & Design", "Books", "Calendar", "Cryptocurrency", "Currency Exchange", "Data Validation", "Development", "Dictionaries", "Jobs", "Weather"]);
+  assert.equal(CATEGORIES.reduce((n, c) => n + c.cards.length, 0), 42);
   const nomes = CATEGORIES.flatMap((c) => c.cards.map((card) => card.name));
-  assert.ok(!nomes.includes("The Color API"));
-  assert.ok(!CATEGORIES.some((c) => c.id === "anime"));
+  for (const fora of ["The Color API", "Cat Facts", "Dog Facts", "PlaceBear", "Quran Cloud", "Iconify", "ErgoScan", "Seller Fee", "Softoteca"]) {
+    assert.ok(!nomes.includes(fora), fora + " devia ter sido removido");
+  }
+  for (const fora of ["anime", "blockchain", "business"]) {
+    assert.ok(!CATEGORIES.some((c) => c.id === fora), fora + " devia ter sido removida");
+  }
 });
 
 test("deck: cartões A-Z dentro de cada categoria, todos ativáveis", () => {
