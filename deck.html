@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🃏 Canivete — Deck de categorias (protótipo)</title>
+<meta name="description" content="Protótipo: categorias A–Z, deck de cartões arrastável, ativar a função no próprio cartão.">
+<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="deck.css?v=1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🃏</text></svg>">
+<meta name="theme-color" content="#d52b1e">
+</head>
+<body>
+<header class="hero deck-hero">
+  <div class="hero-inner">
+    <span class="hero-badge">protótipo para aprovar o gesto</span>
+    <h1>Deck de <span class="grad">categorias</span></h1>
+    <p class="hero-sub">Toca numa categoria, arrasta para o lado, ativa a função no cartão. Só entra o que funciona aqui dentro, grátis.</p>
+  </div>
+</header>
+
+<main class="deck-wrap">
+  <!-- HOME: categorias A-Z -->
+  <section id="deck-home" aria-label="Categorias">
+    <div class="cat-grid" id="cat-grid"></div>
+    <p class="deck-note">Modelo teste: 3 categorias. Se o gesto agradar, entram as outras só com funções que funcionam no cartão.</p>
+    <p class="deck-note"><a href="index.html">← voltar à página atual do canivete</a></p>
+  </section>
+
+  <!-- DECK -->
+  <section id="deck-view" hidden aria-label="Cartões da categoria">
+    <div class="deck-head">
+      <h2 id="deck-title"></h2>
+      <span class="deck-count" id="deck-count"></span>
+    </div>
+    <div class="deck-track" id="deck-track" tabindex="0" aria-label="Arrasta para o lado para ver o próximo cartão"></div>
+    <div class="deck-dots" id="deck-dots" aria-hidden="true"></div>
+    <div class="deck-nav">
+      <button class="chip" id="deck-prev" type="button">← anterior</button>
+      <span class="hint">arrasta para o lado</span>
+      <button class="chip" id="deck-next" type="button">seguinte →</button>
+    </div>
+    <button class="btn deck-back" id="deck-back" type="button">⌂ Voltar às categorias</button>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>🪛 Canivete Suíço do Manno · protótipo deck · fontes gratuitas testadas ao vivo</p>
+</footer>
+
+<script src="utils.js?v=5"></script>
+<script src="deck.js?v=1"></script>
+</body>
+</html>
