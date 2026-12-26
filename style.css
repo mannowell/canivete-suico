@@ -164,6 +164,8 @@ a:hover { text-decoration: underline; }
 
 .row { display: flex; gap: 10px; align-items: center; }
 .row .hint { font-size: 0.78rem; color: var(--muted); }
+.chip { background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 6px 12px; cursor: pointer; font-size: 0.82rem; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
 
 input, select {
   flex: 1;

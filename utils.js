@@ -49,6 +49,50 @@ function gerarSenha(tam, cryptoObj) {
   return chars.join("");
 }
 
-const api = { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha, SENHA_CHARS };
+function slugifyTown(nome) {
+  return String(nome || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+function parseAmount(valor) {
+  const n = Number(String(valor ?? "").replace(",", "."));
+  return Number.isFinite(n) && n >= 0 ? n : NaN;
+}
+
+function convertCurrency(amount, rate) {
+  const a = parseAmount(amount), r = Number(rate);
+  if (!Number.isFinite(a) || !Number.isFinite(r) || r <= 0) throw new Error("Valor ou taxa inválidos");
+  return a * r;
+}
+
+function parseFrankfurter(d) {
+  if (!d || !Number.isFinite(Number(d.rate))) throw new Error("Resposta Frankfurter inválida");
+  return { rate: Number(d.rate), date: d.date || "", base: d.base || "", quote: d.quote || "" };
+}
+
+function parseHexplace(d) {
+  if (!d || !d.town || !d.values) throw new Error("Localidade não encontrada no hexplace");
+  return {
+    name: d.town.name || "", region: d.town.region || "", slug: d.town.slug || "",
+    population: d.town.population ?? null,
+    rentM2: d.housing?.rent_eur_m2_month?.value ?? d.values.rent_m2 ?? null,
+    saleM2: d.housing?.sale_eur_m2?.value ?? d.values.sale_m2 ?? null,
+    janHigh: d.values.jan_high ?? null, julHigh: d.values.jul_high ?? null,
+    hotDays: d.values.hot_days ?? null, hospitalKm: d.values.hospital_km ?? null,
+    trainKm: d.values.train_km ?? null, updated: d.updated || "",
+  };
+}
+
+function parseOpenVan(d, country) {
+  const code = String(country || "PT").toUpperCase();
+  const item = d?.data?.[code];
+  if (!d?.success || !item?.prices) throw new Error("Preços de combustível indisponíveis para " + code);
+  return {
+    country: code, name: item.country_name || code, currency: item.currency || "EUR",
+    prices: item.prices, fetchedAt: item.fetched_at || "", sources: item.sources || [],
+  };
+}
+
+const api = { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha, SENHA_CHARS, slugifyTown, parseAmount, convertCurrency, parseFrankfurter, parseHexplace, parseOpenVan };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.CaniveteUtils = api;
