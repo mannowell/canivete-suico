@@ -281,6 +281,50 @@ select.sel { flex: 1; cursor: pointer; }
 .lib-card .ldesc { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
 .lib-card a { font-size: 0.78rem; }
 
+
+/* ===== 50 sites favoritos ===== */
+.sites { grid-column: 1 / -1; margin-top: 30px; scroll-margin-top: 20px; }
+.sites-controls {
+  background: linear-gradient(180deg, var(--card) 0%, var(--bg-2) 100%);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px;
+  margin-bottom: 16px;
+}
+.sites-search-label { display: block; font-weight: 700; margin-bottom: 8px; }
+.sites-controls input { width: 100%; }
+.sites-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.site-filter.is-active { background: var(--grad); border-color: transparent; color: #04221c; font-weight: 700; }
+.sites-count { color: var(--muted); font-size: .86rem; margin-top: 12px; }
+.sites-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+.site-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 16px; display: flex; flex-direction: column; gap: 7px;
+  transition: transform .15s ease, border-color .15s ease;
+}
+.site-card:hover { transform: translateY(-2px); border-color: rgba(34,211,238,.45); }
+.site-cat { font-size: .68rem; color: var(--accent-2); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; }
+.site-name { font-size: 1rem; font-weight: 800; }
+.site-desc { color: var(--muted); font-size: .86rem; flex: 1; }
+.site-warning {
+  align-self: flex-start; color: #fde68a; background: rgba(245,158,11,.12);
+  border: 1px solid rgba(245,158,11,.35); border-radius: 999px;
+  padding: 3px 8px; font-size: .72rem; font-weight: 700;
+}
+.site-open {
+  align-self: flex-start; margin-top: 4px; border: 1px solid var(--border);
+  border-radius: 9px; padding: 7px 11px; font-size: .82rem; font-weight: 700;
+}
+.site-open:hover { border-color: var(--accent); text-decoration: none; }
+.sites-empty, .sites-note { color: var(--muted); font-size: .88rem; margin-top: 14px; }
+.sites-empty { text-align: center; padding: 22px; border: 1px dashed var(--border); border-radius: 14px; }
+@media (max-width: 640px) {
+  .sites-filters { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; }
+  .site-filter { white-space: nowrap; }
+  .sites-grid { grid-template-columns: 1fr; }
+}
+
 /* ===== Autoteste ===== */
 #autotest-report {
   grid-column: 1 / -1;

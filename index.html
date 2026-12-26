@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>🪛 Canivete Suíço — Ferramentas úteis do Manno</title>
 <meta name="description" content="Canivete suíço pessoal: clima, câmbio, localidades PT, combustível PT/ES, cripto, QR code, IP, CEP e mais — fontes públicas gratuitas.">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪛</text></svg>">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#d52b1e">
@@ -27,7 +27,9 @@
       <span>Fontes:</span>
       <a href="https://github.com/public-apis/public-apis" target="_blank" rel="noopener">public-apis</a>
       <span class="dot">·</span>
-      <a href="deck.html">🃏 deck de categorias (protótipo)</a>
+      <a href="deck.html">🃏 deck de categorias</a>
+      <span class="dot">·</span>
+      <a href="#sites-favoritos">⭐ 50 sites favoritos</a>
       <span class="dot">·</span>
       <a href="https://github.com/vinta/awesome-python" target="_blank" rel="noopener">awesome-python</a>
     </div>
@@ -416,6 +418,32 @@
     <div class="card-foot"><span class="api">crypto.getRandomValues() — offline</span><button class="copy" data-copy="senha-out">copiar</button></div>
   </section>
 
+  <!-- ============ 50 SITES FAVORITOS ============ -->
+  <section class="sites" id="sites-favoritos" aria-labelledby="sites-title">
+    <div class="libs-head">
+      <h2 id="sites-title">⭐ 50 sites favoritos</h2>
+      <p>Links externos úteis, organizados por categoria. Nem todos são totalmente grátis: os cartões avisam quando há limites, pagamento ou cuidado com privacidade.</p>
+    </div>
+    <div class="sites-controls">
+      <label class="sites-search-label" for="sites-search">Pesquisar site ou função</label>
+      <input id="sites-search" type="search" placeholder="Ex.: PDF, remover fundo, artigos científicos…" autocomplete="off">
+      <div class="sites-filters" role="group" aria-label="Filtrar por categoria">
+        <button class="chip site-filter is-active" type="button" data-site-filter="Todas" aria-pressed="true">Todas</button>
+        <button class="chip site-filter" type="button" data-site-filter="Estudo e pesquisa" aria-pressed="false">Estudo e pesquisa</button>
+        <button class="chip site-filter" type="button" data-site-filter="Imagem e design" aria-pressed="false">Imagem e design</button>
+        <button class="chip site-filter" type="button" data-site-filter="Música, vídeo e foco" aria-pressed="false">Música, vídeo e foco</button>
+        <button class="chip site-filter" type="button" data-site-filter="PDF e documentos" aria-pressed="false">PDF e documentos</button>
+        <button class="chip site-filter" type="button" data-site-filter="Programação" aria-pressed="false">Programação</button>
+        <button class="chip site-filter" type="button" data-site-filter="Segurança e privacidade" aria-pressed="false">Segurança e privacidade</button>
+        <button class="chip site-filter" type="button" data-site-filter="Utilidades" aria-pressed="false">Utilidades</button>
+      </div>
+      <p class="sites-count" id="sites-count" aria-live="polite"></p>
+    </div>
+    <div class="sites-grid" id="sites-grid"><!-- preenchido via JS --></div>
+    <p class="sites-empty" id="sites-empty" hidden>Nenhum site combina com essa pesquisa. Limpa a pesquisa ou escolhe outra categoria.</p>
+    <p class="sites-note">Links verificados em 26/12/2026. Alguns sites bloqueiam testes automáticos, mas abrem normalmente no navegador. Nunca uses email temporário, notas ou partilha de ficheiros para senhas e documentos sensíveis.</p>
+  </section>
+
   <!-- ============ BIBLIOTECAS PYTHON ============ -->
   <section class="libs" id="libs">
     <div class="libs-head">
@@ -437,7 +465,7 @@
 </div>
 
 <script src="utils.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 <script>
   // PWA: regista o service worker (só em https ou localhost).
   if ("serviceWorker" in navigator) {
