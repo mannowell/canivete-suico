@@ -1,0 +1,40 @@
+/* Deck de categorias — protótipo */
+.deck-hero { padding: 44px 20px 28px; }
+.deck-wrap { max-width: 760px; margin: 0 auto; padding: 0 16px 60px; }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.cat-card {
+  background: linear-gradient(180deg, var(--card) 0%, var(--bg-2) 100%);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); color: var(--text); text-align: left;
+  padding: 22px 20px; cursor: pointer; font: inherit;
+  transition: transform .18s ease, border-color .18s ease;
+}
+.cat-card:hover, .cat-card:focus-visible { transform: translateY(-3px); border-color: rgba(34,211,238,.5); outline: none; }
+.cat-card .ico { margin-bottom: 12px; }
+.cat-card h2 { font-size: 1.15rem; }
+.cat-card p { color: var(--muted); font-size: .88rem; margin-top: 4px; }
+.cat-card .cat-n { color: var(--accent-2); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.deck-note { color: var(--muted); text-align: center; margin-top: 22px; font-size: .9rem; }
+
+.deck-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.deck-count { color: var(--muted); font-size: .88rem; white-space: nowrap; }
+.deck-track {
+  display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory;
+  padding: 6px 4px 18px; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.deck-track::-webkit-scrollbar { display: none; }
+.deck-card {
+  scroll-snap-align: center; flex: 0 0 min(88%, 520px);
+  background: linear-gradient(180deg, var(--card) 0%, var(--bg-2) 100%);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: var(--shadow); display: flex; flex-direction: column; overflow: hidden;
+}
+.deck-card .out { max-height: 340px; }
+.deck-card .out a { word-break: break-all; }
+.deck-dots { display: flex; gap: 8px; justify-content: center; padding: 2px 0 14px; }
+.deck-dots span { width: 9px; height: 9px; border-radius: 999px; background: var(--border); transition: background .2s, transform .2s; }
+.deck-dots span.on { background: var(--accent-2); transform: scale(1.3); }
+.deck-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.deck-nav .hint { color: var(--muted); font-size: .82rem; }
+.deck-back { width: 100%; padding: 16px; font-size: 1rem; border-radius: 14px; }
+@media (max-width: 640px) { .cat-grid { grid-template-columns: 1fr; } }
