@@ -1,4 +1,5 @@
-/* Deck de categorias — lote 1: Animals, Anime, Art & Design (Anti-Malware sem cartões honestos) + modelo teste.
+/* Deck de categorias — lote 1: Animals, Art & Design (Anti-Malware sem cartões honestos) + modelo teste.
+   Anime e cartões de cores removidos a pedido do Manno (26/12/2026).
    Regra do Manno: só APIs que funcionam dentro do cartão, grátis,
    sem chave e com CORS aberto. Nada de cartão só-documentação.
    Categorias e cartões sempre em ordem alfabética (A-Z). */
@@ -55,21 +56,7 @@ const CATEGORIES = sortAZ([
     ], "name"),
   },
   {
-    id: "anime", name: "Anime", ico: "🌸", desc: "Anime — filmes, frases e episódios",
-    cards: sortAZ([
-      { name: "FillerLists", desc: "Naruto: quantos episódios são filler e quais saltar.", btn: "Ver Naruto",
-        ativar: async () => { const d = await fetchJSON("https://fillerlists.com/data/naruto.json");
-          return `<div class="big">Naruto: ${esc(d.counts.filler)} filler em ${esc(d.episodeCount)} episódios (${fmt(d.fillerPct, 1)}%)</div>` +
-            `<div class="def">Saltar: ${esc(d.fillerEpisodes)}</div><div class="dim">Fonte: FillerLists (CC BY-SA 4.0)</div>`; } },
-      { name: "Studio Ghibli", desc: "Um filme do Studio Ghibli, com ano e nota.", btn: "Ver filme",
-        ativar: async () => { const d = await fetchJSON("https://ghibliapi.vercel.app/films");
-          const f = d[Math.floor(Math.random() * d.length)];
-          return `<div class="big">${esc(f.title)} (${esc(f.release_date)})</div>` +
-            `<div class="def">${esc(f.description)}</div><div class="dim">Nota ${esc(f.rt_score)}/100 · fonte Studio Ghibli API</div>`; } },
-    ], "name"),
-  },
-  {
-    id: "art-design", name: "Art & Design", ico: "🎨", desc: "Arte e design — cores, emojis e ícones",
+    id: "art-design", name: "Art & Design", ico: "🎨", desc: "Arte e design — emojis e ícones",
     cards: sortAZ([
       { name: "EmojiHub", desc: "Um emoji aleatório, com nome e grupo.", btn: "Ver emoji",
         ativar: async () => { const d = await fetchJSON("https://emojihub.yurace.pro/api/random");
@@ -82,12 +69,6 @@ const CATEGORIES = sortAZ([
           const imgs = (d.icons || []).map((i) =>
             `<img class="deck-icon" src="https://api.iconify.design/${esc(i)}.svg" alt="${esc(i)}" title="${esc(i)}">`).join("");
           return `<div class="deck-icons">${imgs}</div><div class="dim">${esc((d.icons || []).join(" · "))} · fonte Iconify</div>`; } },
-      { name: "The Color API", desc: "Identifica uma cor: nome, RGB e HSL.", btn: "Ver cor",
-        ativar: async () => { const hex = Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0").toUpperCase();
-          const d = await fetchJSON("https://www.thecolorapi.com/id?hex=" + hex);
-          return `<div class="deck-swatch" style="background:#${hex}"></div>` +
-            `<div class="big">#${hex} — ${esc(d.name.value)}</div>` +
-            `<div class="dim">${esc(d.rgb.value)} · ${esc(d.hsl.value)} · fonte The Color API</div>`; } },
     ], "name"),
   },
   {
