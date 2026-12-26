@@ -2,16 +2,16 @@
    Cache apenas do app shell (ficheiros próprios).
    Respostas de APIs de terceiros NUNCA são cacheadas:
    sem rede, os cartões mostram o erro honesto do app.js. */
-const CACHE = "canivete-shell-v9";
+const CACHE = "canivete-shell-v10";
 const SHELL = [
   ".",
   "index.html",
-  "style.css?v=6",
-  "utils.js?v=6",
-  "app.js?v=6",
+  "style.css?v=7",
+  "utils.js?v=7",
+  "app.js?v=7",
   "deck.html",
-  "deck.css?v=6",
-  "deck.js?v=6",
+  "deck.css?v=7",
+  "deck.js?v=7",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",

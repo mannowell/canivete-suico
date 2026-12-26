@@ -1,4 +1,4 @@
-/* Deck de categorias — lotes 1-2 (Authentication e Anti-Malware sem cartões honestos) + modelo teste.
+/* Deck de categorias — lotes 1-3 (Authentication, Anti-Malware, Cloud Storage e CI sem cartões honestos; WhiteBIT sem CORS) + modelo teste.
    Anime e cartões de cores removidos a pedido do Manno (26/12/2026).
    Regra do Manno: só APIs que funcionam dentro do cartão, grátis,
    sem chave e com CORS aberto. Nada de cartão só-documentação.
@@ -102,6 +102,50 @@ const CATEGORIES = sortAZ([
       { name: "Softoteca", desc: "Catálogo brasileiro de software — primeiros da lista.", btn: "Ver catálogo",
         ativar: async () => { const d = await fetchJSON("https://softoteca.com.br/v1/software?limit=5"); const itens=d.itens||d.items||d.softwares||d.data||[];
           return itens.slice(0,5).map(x=>`<div class="def"><strong>${esc(x.nome||x.name||x.slug)}</strong></div>`).join("")||`<div class="def">${esc(d.descricao||"Catálogo ativo")}</div>`; } },
+    ], "name"),
+  },
+  {
+    id: "calendar", name: "Calendar", ico: "📅", desc: "Calendário — feriados de Portugal e contagens",
+    cards: sortAZ([
+      { name: "caldays", desc: "Feriados de Portugal, em português.", btn: "Ver feriados PT",
+        ativar: async () => { const d = await fetchJSON("https://caldays.com/api/holidays/pt");
+          const hoje = new Date().toISOString().slice(0, 10);
+          const prox = (d.holidays || []).filter((h) => h.date >= hoje);
+          const lista = (prox.length ? prox : (d.holidays || []).slice(-3));
+          return `<div class="big">Portugal — ${esc(d.count)} feriados em ${esc(d.year)}</div>` +
+            lista.slice(0, 5).map((h) => `<div class="def"><strong>${esc(h.date)}</strong> · ${esc(h.name)}</div>`).join("") +
+            `<div class="dim">${prox.length ? "Próximos" : "Últimos do ano"} · fonte caldays (CC BY 4.0)</div>`; } },
+      { name: "CountdownsHQ", desc: "Próximas datas e feriados do mundo, por ordem.", btn: "Ver próximas datas",
+        ativar: async () => { const d = await fetchJSON("https://countdownshq.com/api/v1/holidays?limit=5");
+          return (d.data?.holidays || []).map((h) => `<div class="def"><strong>${esc(h.date?.local || h.span?.start || "")}</strong> · ${esc(h.name)}</div>`).join("") +
+            `<div class="dim">Fonte: CountdownsHQ</div>`; } },
+      { name: "HolidayExplore", desc: "Feriados e fechos bancários de Portugal no próximo ano.", btn: "Ver feriados PT",
+        ativar: async () => { const ano = new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0);
+          const d = await fetchJSON(`https://holidayexplore.com/api/v1/holidays?country=PT&year=${ano}`);
+          return `<div class="big">Portugal ${ano} — ${esc(d.total_holidays)} datas</div>` +
+            (d.holidays || []).slice(0, 5).map((h) => `<div class="def"><strong>${esc(h.date)}</strong> · ${esc(h.name)}</div>`).join("") +
+            `<div class="dim">Fonte: <a href="https://holidayexplore.com/" target="_blank" rel="noopener">HolidayExplore</a> (CC BY 4.0)</div>`; } },
+      { name: "PublicHolidaysEU", desc: "Feriados nacionais de Portugal, de fontes oficiais europeias.", btn: "Ver feriados PT",
+        ativar: async () => { const ano = Math.min(2028, new Date().getFullYear() + (new Date().getMonth() >= 10 ? 1 : 0));
+          const d = await fetchJSON(`https://www.publicholidayseu.com/api/holidays?country=PT&year=${ano}`);
+          return `<div class="big">Portugal ${ano} — ${esc(d.length)} feriados nacionais</div>` +
+            d.slice(0, 5).map((h) => `<div class="def"><strong>${esc(h.date)}</strong> · ${esc(h.name_local || h.name)}</div>`).join("") +
+            `<div class="dim">Fonte: PublicHolidaysEU (CC BY 4.0)</div>`; } },
+    ], "name"),
+  },
+  {
+    id: "cryptocurrency", name: "Cryptocurrency", ico: "₿", desc: "Cripto — preços e redes, só informação",
+    cards: sortAZ([
+      { name: "Coinpaprika", desc: "Preço do Bitcoin agora, em dólares. Só informação, sem conselho.", btn: "Ver preço BTC",
+        ativar: async () => { const d = await fetchJSON("https://api.coinpaprika.com/v1/tickers/btc-bitcoin"); const q = d.quotes.USD;
+          return `<div class="big">Bitcoin: US$ ${fmt(q.price)}</div>` +
+            `<div class="def">24h: ${fmt(q.percent_change_24h)}% · 7 dias: ${fmt(q.percent_change_7d)}%</div>` +
+            `<div class="dim">Atualizado: ${esc(d.last_updated)} · fonte Coinpaprika</div>`; } },
+      { name: "DefiLlama", desc: "Redes cripto com mais valor bloqueado (TVL). Só informação.", btn: "Ver maiores redes",
+        ativar: async () => { const d = await fetchJSON("https://api.llama.fi/v2/chains");
+          const top = [...d].sort((a, b) => (b.tvl || 0) - (a.tvl || 0)).slice(0, 5);
+          return top.map((c) => `<div class="def"><strong>${esc(c.name)}</strong>: US$ ${fmt((c.tvl || 0) / 1e9, 1)} mil milhões</div>`).join("") +
+            `<div class="dim">Fonte: DefiLlama</div>`; } },
     ], "name"),
   },
   {
