@@ -6,8 +6,9 @@ import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const { CATEGORIES, swipeDecision, dragTransform } = require("../deck.js");
 
-test("deck: 3 categorias do modelo teste, ordem A-Z", () => {
-  assert.deepEqual(CATEGORIES.map((c) => c.name), ["Currency Exchange", "Jobs", "Weather"]);
+test("deck: categorias lote 1 + modelo teste, ordem A-Z", () => {
+  assert.deepEqual(CATEGORIES.map((c) => c.name), ["Animals", "Anime", "Art & Design", "Currency Exchange", "Jobs", "Weather"]);
+  assert.equal(CATEGORIES.reduce((n, c) => n + c.cards.length, 0), 21);
 });
 
 test("deck: cartões A-Z dentro de cada categoria, todos ativáveis", () => {

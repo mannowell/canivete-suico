@@ -1,4 +1,4 @@
-/* Deck de categorias — protótipo (modelo teste, 3 categorias).
+/* Deck de categorias — lote 1: Animals, Anime, Art & Design (Anti-Malware sem cartões honestos) + modelo teste.
    Regra do Manno: só APIs que funcionam dentro do cartão, grátis,
    sem chave e com CORS aberto. Nada de cartão só-documentação.
    Categorias e cartões sempre em ordem alfabética (A-Z). */
@@ -28,6 +28,68 @@ const jobList = (jobs) => jobs.slice(0, 5).map((j) =>
 
 /* Cada cartão: ativar() devolve HTML já escapado com o resultado real. */
 const CATEGORIES = sortAZ([
+  {
+    id: "animals", name: "Animals", ico: "🐾", desc: "Animais — factos e fotos",
+    cards: sortAZ([
+      { name: "Cat Facts", desc: "Um facto curioso sobre gatos, em inglês.", btn: "Ver facto",
+        ativar: async () => { const d = await fetchJSON("https://catfact.ninja/fact");
+          return `<div class="big">🐱</div><div class="def">${esc(d.fact)}</div><div class="dim">Fonte: Cat Facts</div>`; } },
+      { name: "Dog Facts", desc: "Um facto curioso sobre cães, em inglês.", btn: "Ver facto",
+        ativar: async () => { const d = await fetchJSON("https://dog-api.kinduff.com/api/facts");
+          return `<div class="big">🐶</div><div class="def">${esc((d.facts || [])[0] || "")}</div><div class="dim">Fonte: Dog Facts</div>`; } },
+      { name: "Dogs", desc: "Foto aleatória de cão, por raça.", btn: "Ver foto",
+        ativar: async () => { const d = await fetchJSON("https://dog.ceo/api/breeds/image/random");
+          return `<img class="deck-img" src="${esc(d.message)}" alt="Cão"><div class="dim">Fonte: Dog CEO</div>`; } },
+      { name: "HTTP Cat", desc: "Um gato para cada código de estado da web.", btn: "Ver gato",
+        ativar: async () => { const codes = [200,201,301,400,401,403,404,418,500,503];
+          const c = codes[Math.floor(Math.random() * codes.length)];
+          return `<img class="deck-img" src="https://http.cat/${c}.jpg" alt="Gato HTTP ${c}"><div class="dim">Código ${c} · fonte HTTP Cat</div>`; } },
+      { name: "PlaceBear", desc: "Foto de urso para usar como imagem de exemplo.", btn: "Ver urso",
+        ativar: async () => `<img class="deck-img" src="https://placebear.com/400/300?r=${Date.now()}" alt="Urso"><div class="dim">Fonte: PlaceBear</div>` },
+      { name: "RandomDog", desc: "Foto ou vídeo aleatório de cão.", btn: "Ver cão",
+        ativar: async () => { const d = await fetchJSON("https://random.dog/woof.json");
+          const media = /\.(mp4|webm)$/i.test(d.url)
+            ? `<video class="deck-img" src="${esc(d.url)}" autoplay loop muted playsinline></video>`
+            : `<img class="deck-img" src="${esc(d.url)}" alt="Cão">`;
+          return `${media}<div class="dim">Fonte: RandomDog</div>`; } },
+    ], "name"),
+  },
+  {
+    id: "anime", name: "Anime", ico: "🌸", desc: "Anime — filmes, frases e episódios",
+    cards: sortAZ([
+      { name: "FillerLists", desc: "Naruto: quantos episódios são filler e quais saltar.", btn: "Ver Naruto",
+        ativar: async () => { const d = await fetchJSON("https://fillerlists.com/data/naruto.json");
+          return `<div class="big">Naruto: ${esc(d.counts.filler)} filler em ${esc(d.episodeCount)} episódios (${fmt(d.fillerPct, 1)}%)</div>` +
+            `<div class="def">Saltar: ${esc(d.fillerEpisodes)}</div><div class="dim">Fonte: FillerLists (CC BY-SA 4.0)</div>`; } },
+      { name: "Studio Ghibli", desc: "Um filme do Studio Ghibli, com ano e nota.", btn: "Ver filme",
+        ativar: async () => { const d = await fetchJSON("https://ghibliapi.vercel.app/films");
+          const f = d[Math.floor(Math.random() * d.length)];
+          return `<div class="big">${esc(f.title)} (${esc(f.release_date)})</div>` +
+            `<div class="def">${esc(f.description)}</div><div class="dim">Nota ${esc(f.rt_score)}/100 · fonte Studio Ghibli API</div>`; } },
+    ], "name"),
+  },
+  {
+    id: "art-design", name: "Art & Design", ico: "🎨", desc: "Arte e design — cores, emojis e ícones",
+    cards: sortAZ([
+      { name: "EmojiHub", desc: "Um emoji aleatório, com nome e grupo.", btn: "Ver emoji",
+        ativar: async () => { const d = await fetchJSON("https://emojihub.yurace.pro/api/random");
+          const glyph = (d.htmlCode || []).map((h) => {
+            const m = /&#(\d+);/.exec(h); return m ? String.fromCodePoint(Number(m[1])) : "";
+          }).join("");
+          return `<div class="big" style="font-size:64px">${esc(glyph)}</div><div class="dim">${esc(d.name)} · ${esc(d.group)} · fonte EmojiHub</div>`; } },
+      { name: "Iconify", desc: "Ícones grátis de centenas de conjuntos — procura «cat».", btn: "Ver ícones",
+        ativar: async () => { const d = await fetchJSON("https://api.iconify.design/search?query=cat&limit=6");
+          const imgs = (d.icons || []).map((i) =>
+            `<img class="deck-icon" src="https://api.iconify.design/${esc(i)}.svg" alt="${esc(i)}" title="${esc(i)}">`).join("");
+          return `<div class="deck-icons">${imgs}</div><div class="dim">${esc((d.icons || []).join(" · "))} · fonte Iconify</div>`; } },
+      { name: "The Color API", desc: "Identifica uma cor: nome, RGB e HSL.", btn: "Ver cor",
+        ativar: async () => { const hex = Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0").toUpperCase();
+          const d = await fetchJSON("https://www.thecolorapi.com/id?hex=" + hex);
+          return `<div class="deck-swatch" style="background:#${hex}"></div>` +
+            `<div class="big">#${hex} — ${esc(d.name.value)}</div>` +
+            `<div class="dim">${esc(d.rgb.value)} · ${esc(d.hsl.value)} · fonte The Color API</div>`; } },
+    ], "name"),
+  },
   {
     id: "weather", name: "Weather", ico: "🌦️", desc: "Clima — tempo agora e previsão",
     cards: sortAZ([
