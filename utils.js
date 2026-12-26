@@ -1,4 +1,7 @@
-/* Funções puras do Canivete Suíço — sem DOM, testáveis em Node e no browser. */
+/* Funções puras do Canivete Suíço — sem DOM, testáveis em Node e no browser.
+   IIFE obrigatória: sem ela, as funções viram globais e colidem com o
+   const { esc, ... } do app.js (SyntaxError que mata todos os botões). */
+(function () {
 "use strict";
 
 function esc(s) {
@@ -154,3 +157,4 @@ function parseMetNo(d, timezone) {
 const api = { esc, normalizeCep, isHttpUrl, uuidV4, gerarSenha, SENHA_CHARS, slugifyTown, parseAmount, convertCurrency, parseFrankfurter, parseHexplace, parseOpenVan, parseMetNo, metSymbol };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.CaniveteUtils = api;
+})();
