@@ -33,7 +33,14 @@ test("deck: página tem home, pilha Tinder e voltar às categorias", () => {
   assert.match(css, /\.deck-card\.behind-1/);
   const js = readFileSync(new URL("../deck.js", import.meta.url), "utf8");
   assert.match(js, /pointerdown/);
-  assert.match(js, /isInteractiveTarget\(e\.target\)/);
+  assert.match(js, /isInteractiveTarget\(target\)/);
+  // Regressão iPhone: ativar ligado é o do topo, não o do cartão de trás;
+  // arrasto começa também na área central (.out) e há reserva touch.
+  assert.match(js, /querySelector\("\.deck-card\.top \[data-ativar\]"\)/);
+  assert.doesNotMatch(js, /closest\("button, a, input, select, textarea, label, \.out"\)/);
+  assert.match(js, /touchstart/);
+  assert.match(css, /\.deck-card\.top \* \{ touch-action: pan-y; \}/);
+  assert.match(css, /behind-1, \.deck-card\.behind-2 \{ pointer-events: none; \}/);
 });
 
 test("deck Tinder: decisão de swipe por limiar", () => {

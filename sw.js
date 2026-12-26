@@ -2,13 +2,16 @@
    Cache apenas do app shell (ficheiros próprios).
    Respostas de APIs de terceiros NUNCA são cacheadas:
    sem rede, os cartões mostram o erro honesto do app.js. */
-const CACHE = "canivete-shell-v4";
+const CACHE = "canivete-shell-v6";
 const SHELL = [
   ".",
   "index.html",
-  "style.css?v=4",
-  "utils.js?v=4",
-  "app.js?v=4",
+  "style.css?v=6",
+  "utils.js?v=6",
+  "app.js?v=6",
+  "deck.html",
+  "deck.css?v=3",
+  "deck.js?v=3",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-512.png",
@@ -46,19 +49,17 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Ficheiros próprios: cache primeiro, atualiza em segundo plano.
+  // Ficheiros próprios: rede primeiro (nunca misturar versões),
+  // cache só como reserva offline.
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const network = fetch(event.request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
