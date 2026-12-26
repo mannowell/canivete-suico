@@ -112,12 +112,30 @@ const CATEGORIES = sortAZ([
   },
 ], "name");
 
-if (typeof module !== "undefined" && module.exports) { module.exports = { CATEGORIES, sortAZ }; return; }
 
-/* ===== UI ===== */
+/* Gesto Tinder — funções puras testáveis */
+const SWIPE_THRESHOLD = 90;
+function swipeDecision(dx, threshold = SWIPE_THRESHOLD) {
+  if (dx <= -threshold) return "next";   // arrastar p/ esquerda: seguinte
+  if (dx >= threshold) return "prev";    // arrastar p/ direita: voltar atrás
+  return "stay";
+}
+function dragTransform(dx, dy) {
+  const rot = Math.max(-16, Math.min(16, dx / 14));
+  return `translate(${dx}px, ${dy * 0.35}px) rotate(${rot}deg)`;
+}
+function isInteractiveTarget(el) {
+  return !!(el && el.closest && el.closest("button, a, input, select, textarea, label, .out"));
+}
+
+if (typeof module !== "undefined" && module.exports) { module.exports = { CATEGORIES, sortAZ, swipeDecision, dragTransform, SWIPE_THRESHOLD }; return; }
+
+/* ===== UI — pilha Tinder ===== */
 const $ = (id) => document.getElementById(id);
-const home = $("deck-home"), view = $("deck-view"), track = $("deck-track");
-let atual = null, indice = 0;
+const home = $("deck-home"), view = $("deck-view"), stack = $("deck-stack");
+const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+let atual = null, indice = 0, animando = false;
+const resultados = new Map(); // "catId:i" -> HTML, p/ voltar atrás sem perder
 
 $("cat-grid").innerHTML = CATEGORIES.map((c) => `
   <button class="cat-card" type="button" data-cat="${esc(c.id)}">
@@ -133,25 +151,62 @@ document.querySelectorAll("[data-cat]").forEach((b) =>
 function abrir(cat) {
   atual = cat; indice = 0;
   $("deck-title").textContent = cat.ico + " " + cat.name;
-  track.innerHTML = cat.cards.map((card, i) => `
-    <article class="deck-card" data-i="${i}">
+  home.hidden = true; view.hidden = false;
+  render();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function cardHTML(card, i, cls, top) {
+  const guardado = resultados.get(atual.id + ":" + i);
+  return `
+    <article class="deck-card ${cls}" data-i="${i}" ${top ? "" : 'aria-hidden="true"'}>
+      ${top ? '<span class="swipe-tag next">seguinte</span><span class="swipe-tag prev">anterior</span>' : ""}
       <div class="card-head">
-        <span class="ico">${cat.ico}</span>
+        <span class="ico">${atual.ico}</span>
         <div class="card-title"><h2>${esc(card.name)}</h2><p>${esc(card.desc)}</p></div>
         <span class="badge ok">grátis</span>
       </div>
       <div class="card-body">
-        <div class="row"><button class="btn" type="button" data-ativar="${i}">▶ ${esc(card.btn)}</button></div>
-        <div class="out" id="deck-out-${i}" aria-live="polite"><span class="dim">Aperta o botão e o resultado aparece aqui mesmo.</span></div>
+        <div class="row"><button class="btn" type="button" data-ativar="${i}" ${top ? "" : "tabindex=\"-1\""}>▶ ${esc(card.btn)}</button></div>
+        <div class="out" id="deck-out-${i}" aria-live="polite">${guardado || '<span class="dim">Aperta o botão e o resultado aparece aqui mesmo. Arrasta o cartão para o lado para ver o próximo.</span>'}</div>
       </div>
-      <div class="card-foot"><span class="api">${esc(cat.name)} · ${i + 1} de ${cat.cards.length}</span></div>
-    </article>`).join("");
-  $("deck-dots").innerHTML = cat.cards.map(() => "<span></span>").join("");
-  track.querySelectorAll("[data-ativar]").forEach((b) =>
-    b.addEventListener("click", () => ativar(cat.cards[Number(b.dataset.ativar)], Number(b.dataset.ativar), b)));
-  home.hidden = true; view.hidden = false;
-  track.scrollLeft = 0; syncDots();
-  window.scrollTo({ top: 0, behavior: "smooth" });
+      <div class="card-foot"><span class="api">${esc(atual.name)} · ${i + 1} de ${atual.cards.length}</span></div>
+    </article>`;
+}
+
+function render() {
+  if (!atual) return;
+  const n = atual.cards.length;
+  let html = "";
+  // atrás primeiro (z-order natural): +2, +1, topo
+  for (let k = Math.min(indice + 2, n - 1); k > indice; k--) {
+    html += cardHTML(atual.cards[k], k, "behind-" + (k - indice), false);
+  }
+  if (indice < n) {
+    html += cardHTML(atual.cards[indice], indice, "top", true);
+  } else {
+    html += `
+    <article class="deck-card top deck-end" data-i="${n}">
+      <span class="swipe-tag prev">anterior</span>
+      <div class="big-ico">🃏</div>
+      <h2>Fim da categoria</h2>
+      <p>Viste as ${n} funções de ${esc(atual.name)}. Arrasta para a direita ou usa «anterior» para voltar atrás.</p>
+      <button class="btn" type="button" id="deck-restart">↺ Começar de novo</button>
+    </article>`;
+  }
+  stack.innerHTML = html;
+  $("deck-dots").innerHTML = atual.cards.map((_, i) =>
+    `<span class="${i === indice ? "on" : ""}"></span>`).join("");
+  $("deck-count").textContent = Math.min(indice + 1, n) + " / " + n;
+  $("deck-prev").disabled = indice <= 0;
+  $("deck-next").disabled = indice >= n;
+  const top = stack.querySelector(".deck-card.top");
+  if (top) ligarArrasto(top);
+  const btn = stack.querySelector("[data-ativar]");
+  if (btn) btn.addEventListener("click", () =>
+    ativar(atual.cards[Number(btn.dataset.ativar)], Number(btn.dataset.ativar), btn));
+  const restart = $("deck-restart");
+  if (restart) restart.addEventListener("click", () => { indice = 0; render(); });
 }
 
 async function ativar(card, i, btn) {
@@ -159,36 +214,63 @@ async function ativar(card, i, btn) {
   btn.disabled = true; out.innerHTML = '<span class="dim">A buscar…</span>';
   try { out.innerHTML = await card.ativar(); }
   catch (e) { out.innerHTML = `<span class="err">Não consegui buscar agora. ${esc(e.message || "")}</span>`; }
-  finally { btn.disabled = false; }
+  finally { btn.disabled = false; resultados.set(atual.id + ":" + i, out.innerHTML); }
 }
 
-function syncDots() {
-  if (!atual) return;
-  const cards = track.children;
-  let melhor = 0, dist = Infinity;
-  [...cards].forEach((el, i) => {
-    const d = Math.abs(el.offsetLeft - track.scrollLeft - 4);
-    if (d < dist) { dist = d; melhor = i; }
+/* Voa para o lado e troca de cartão */
+function voar(dir) {
+  if (animando || !atual) return;
+  const n = atual.cards.length;
+  const destino = dir === "next" ? indice + 1 : indice - 1;
+  if (destino < 0 || destino > n) return;
+  const top = stack.querySelector(".deck-card.top");
+  if (!top || reducedMotion) { indice = destino; render(); return; }
+  animando = true;
+  const x = (dir === "next" ? -1 : 1) * (window.innerWidth + 120);
+  top.classList.add("flying");
+  top.style.transform = `translate(${x}px, 40px) rotate(${(dir === "next" ? -1 : 1) * 22}deg)`;
+  top.style.opacity = "0";
+  setTimeout(() => { indice = destino; animando = false; render(); }, 380);
+}
+
+function ligarArrasto(card) {
+  let startX = 0, startY = 0, dx = 0, dy = 0, dragging = false;
+  const tagNext = card.querySelector(".swipe-tag.next");
+  const tagPrev = card.querySelector(".swipe-tag.prev");
+  card.addEventListener("pointerdown", (e) => {
+    if (animando || isInteractiveTarget(e.target)) return; // ativar/links/resultados não arrastam
+    dragging = true; startX = e.clientX; startY = e.clientY; dx = 0; dy = 0;
+    card.classList.remove("snapback");
+    try { card.setPointerCapture(e.pointerId); } catch (_) {}
   });
-  indice = melhor;
-  [...$("deck-dots").children].forEach((d, i) => d.classList.toggle("on", i === indice));
-  $("deck-count").textContent = (indice + 1) + " / " + atual.cards.length;
+  card.addEventListener("pointermove", (e) => {
+    if (!dragging) return;
+    dx = e.clientX - startX; dy = e.clientY - startY;
+    card.style.transform = dragTransform(dx, dy);
+    if (tagNext) tagNext.style.opacity = dx < 0 ? Math.min(1, -dx / SWIPE_THRESHOLD) : 0;
+    if (tagPrev) tagPrev.style.opacity = dx > 0 ? Math.min(1, dx / SWIPE_THRESHOLD) : 0;
+  });
+  const soltar = () => {
+    if (!dragging) return;
+    dragging = false;
+    const decisao = swipeDecision(dx);
+    const n = atual.cards.length;
+    if (decisao === "next" && indice < n) { voar("next"); return; }
+    if (decisao === "prev" && indice > 0) { voar("prev"); return; }
+    card.classList.add("snapback");
+    card.style.transform = "";
+    if (tagNext) tagNext.style.opacity = 0;
+    if (tagPrev) tagPrev.style.opacity = 0;
+  };
+  card.addEventListener("pointerup", soltar);
+  card.addEventListener("pointercancel", soltar);
 }
-let ticking = false;
-track.addEventListener("scroll", () => {
-  if (ticking) return; ticking = true;
-  requestAnimationFrame(() => { syncDots(); ticking = false; });
-}, { passive: true });
 
-const irPara = (i) => {
-  const el = track.children[Math.max(0, Math.min(i, atual.cards.length - 1))];
-  if (el) track.scrollTo({ left: el.offsetLeft - 4, behavior: "smooth" });
-};
-$("deck-prev").addEventListener("click", () => irPara(indice - 1));
-$("deck-next").addEventListener("click", () => irPara(indice + 1));
-track.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowRight") irPara(indice + 1);
-  if (e.key === "ArrowLeft") irPara(indice - 1);
+$("deck-prev").addEventListener("click", () => voar("prev"));
+$("deck-next").addEventListener("click", () => voar("next"));
+stack.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight") voar("next");
+  if (e.key === "ArrowLeft") voar("prev");
 });
 $("deck-back").addEventListener("click", () => {
   view.hidden = true; home.hidden = false;

@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 
 const require = createRequire(import.meta.url);
-const { CATEGORIES } = require("../deck.js");
+const { CATEGORIES, swipeDecision, dragTransform } = require("../deck.js");
 
 test("deck: 3 categorias do modelo teste, ordem A-Z", () => {
   assert.deepEqual(CATEGORIES.map((c) => c.name), ["Currency Exchange", "Jobs", "Weather"]);
@@ -21,11 +21,30 @@ test("deck: cartões A-Z dentro de cada categoria, todos ativáveis", () => {
   }
 });
 
-test("deck: página tem home, track arrastável e voltar às categorias", () => {
+test("deck: página tem home, pilha Tinder e voltar às categorias", () => {
   const html = readFileSync(new URL("../deck.html", import.meta.url), "utf8");
   assert.match(html, /id="cat-grid"/);
-  assert.match(html, /id="deck-track"/);
+  assert.match(html, /id="deck-stack"/);
   assert.match(html, /Voltar às categorias/);
+  assert.match(html, /aria-label="Cartão anterior"/);
+  assert.match(html, /aria-label="Cartão seguinte"/);
   const css = readFileSync(new URL("../deck.css", import.meta.url), "utf8");
-  assert.match(css, /scroll-snap-type: x mandatory/);
+  assert.match(css, /\.deck-card\.top \{[^}]*touch-action: pan-y/);
+  assert.match(css, /\.deck-card\.behind-1/);
+  const js = readFileSync(new URL("../deck.js", import.meta.url), "utf8");
+  assert.match(js, /pointerdown/);
+  assert.match(js, /isInteractiveTarget\(e\.target\)/);
+});
+
+test("deck Tinder: decisão de swipe por limiar", () => {
+  assert.equal(swipeDecision(-120), "next");
+  assert.equal(swipeDecision(120), "prev");
+  assert.equal(swipeDecision(-89), "stay");
+  assert.equal(swipeDecision(0), "stay");
+});
+
+test("deck Tinder: arrasto inclina o cartão", () => {
+  assert.match(dragTransform(140, 0), /rotate\(10deg\)/);
+  assert.match(dragTransform(-140, 0), /rotate\(-10deg\)/);
+  assert.match(dragTransform(9999, 0), /rotate\(16deg\)/);
 });
