@@ -6,9 +6,10 @@ import { readFileSync } from "node:fs";
 const require = createRequire(import.meta.url);
 const { CATEGORIES, swipeDecision, dragTransform } = require("../deck.js");
 
-test("deck: categorias lotes 1-4 + modelo teste, ordem A-Z, sem removidos", () => {
-  assert.deepEqual(CATEGORIES.map((c) => c.name), ["Animals", "Art & Design", "Books", "Calendar", "Cryptocurrency", "Currency Exchange", "Data Validation", "Development", "Dictionaries", "Jobs", "Weather"]);
-  assert.equal(CATEGORIES.reduce((n, c) => n + c.cards.length, 0), 42);
+test("deck: categorias lotes 1-12 + modelo teste, ordem A-Z, sem removidos", () => {
+  assert.deepEqual(CATEGORIES.map((c) => c.name), ["Animals", "Art & Design", "Books", "Calendar", "Cryptocurrency", "Currency Exchange", "Data Validation", "Development", "Dictionaries", "Documents & Productivity", "Email", "Entertainment", "Environment", "Events", "Finance", "Food & Drink", "Games & Comics", "Geocoding", "Government", "Health", "Jobs", "Machine Learning", "Music", "News", "Open Data", "Personality", "Phone", "Photography", "Programming", "Science & Math", "Security", "Shopping", "Social", "Sports & Fitness", "Test Data", "Transportation", "Vehicle", "Video", "Weather"]);
+  assert.equal(CATEGORIES.length, 39);
+  assert.equal(CATEGORIES.reduce((n, c) => n + c.cards.length, 0), 176);
   const nomes = CATEGORIES.flatMap((c) => c.cards.map((card) => card.name));
   for (const fora of ["The Color API", "Cat Facts", "Dog Facts", "PlaceBear", "Quran Cloud", "Iconify", "ErgoScan", "Seller Fee", "Softoteca"]) {
     assert.ok(!nomes.includes(fora), fora + " devia ter sido removido");
@@ -25,6 +26,15 @@ test("deck: cartões A-Z dentro de cada categoria, todos ativáveis", () => {
     for (const card of cat.cards) {
       assert.equal(typeof card.ativar, "function", card.name);
       assert.ok(card.btn && card.desc, card.name);
+    }
+  }
+});
+
+test("deck: texto visível sem jargão proibido", () => {
+  for (const cat of CATEGORIES) {
+    assert.doesNotMatch(cat.desc, /sem chave|fallback/i, cat.name);
+    for (const card of cat.cards) {
+      assert.doesNotMatch(card.desc + " " + card.btn, /sem chave|fallback/i, card.name);
     }
   }
 });
